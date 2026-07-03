@@ -143,36 +143,36 @@
 
 > **Зависит от:** Этап 2
 
-- [ ] **Задача 3.1**: Создать [schemas/document.py](file:///d:/Semyon/programming/python/nornickel-hackathon-2026/backend/src/schemas/document.py) — Pydantic-схемы:
+- [x] **Задача 3.1**: Создать [schemas/document.py](file:///d:/Semyon/programming/python/nornickel-hackathon-2026/backend/src/schemas/document.py) — Pydantic-схемы:
   - `DocumentUploadResponseSchema` — `task_id: str`, `status: str = "accepted"`, `filenames: list[str]`
   - `TaskStatusResponseSchema` — `task_id: str`, `status: str` (queued/processing/completed/failed), `stats: TaskStatsSchema | None`
   - `TaskStatsSchema` — `nodes_created: int`, `relationships_created: int`, `chunks_processed: int`, `errors: list[str]`
 
-- [ ] **Задача 3.2**: Создать [schemas/extraction.py](file:///d:/Semyon/programming/python/nornickel-hackathon-2026/backend/src/schemas/extraction.py) — внутренние модели данных:
+- [x] **Задача 3.2**: Создать [schemas/extraction.py](file:///d:/Semyon/programming/python/nornickel-hackathon-2026/backend/src/schemas/extraction.py) — внутренние модели данных:
   - `ChunkData` — `text`, `chunk_index`, `page_number`, `section`, `source_filename`
   - `EntityData` — `name`, `label` (Literal["Element", "Material", "Property", "Process", "Equipment"]), `description`, `synonyms: list[str]`, `embedding: list[float] | None`
   - `RelationshipData` — `source`, `target`, `type` (Literal["INCREASES", "DECREASES", "CONTAINS", "AFFECTS"]), `value`, `condition`, `concentration`, `raw_relation`, `confidence: float`
   - `ExtractionResultSchema` — `nodes: list[EntityData]`, `relationships: list[RelationshipData]`
   - `DocumentMeta` — `filename`, `filetype`, `page_count`, `authors`, `publication_date`, `experiment_conditions`, `uploaded_at`
 
-- [ ] **Задача 3.3**: Создать [clients/\_\_init\_\_.py](file:///d:/Semyon/programming/python/nornickel-hackathon-2026/backend/src/clients/__init__.py) и [clients/llm_client.py](file:///d:/Semyon/programming/python/nornickel-hackathon-2026/backend/src/clients/llm_client.py) — класс `LLMClient`:
+- [x] **Задача 3.3**: Создать [clients/\_\_init\_\_.py](file:///d:/Semyon/programming/python/nornickel-hackathon-2026/backend/src/clients/__init__.py) и [clients/llm_client.py](file:///d:/Semyon/programming/python/nornickel-hackathon-2026/backend/src/clients/llm_client.py) — класс `LLMClient`:
   - `__init__(self, api_key, base_url, model_name, folder_id)` — создание `openai.AsyncOpenAI` клиента
   - `async generate(system_prompt: str, user_prompt: str) -> str` — вызов chat completion
   - `async generate_json(system_prompt: str, user_prompt: str) -> dict` — вызов с `response_format={"type": "json_object"}`, парсинг JSON из ответа
   - Обработка ошибок: retry с exponential backoff при 429/500
 
-- [ ] **Задача 3.4**: Создать [nlp/embeddings.py](file:///d:/Semyon/programming/python/nornickel-hackathon-2026/backend/src/nlp/embeddings.py) — класс `EmbeddingService`:
+- [x] **Задача 3.4**: Создать [nlp/embeddings.py](file:///d:/Semyon/programming/python/nornickel-hackathon-2026/backend/src/nlp/embeddings.py) — класс `EmbeddingService`:
   - `__init__(self, model_name: str)` — настройка клиента Yandex API для генерации эмбеддингов
   - `async embed(text: str) -> list[float]` — генерация одного эмбеддинга
   - `async embed_batch(texts: list[str]) -> list[list[float]]` — батч-генерация
 
-- [ ] **Задача 3.5**: Создать [nlp/lemmatizer.py](file:///d:/Semyon/programming/python/nornickel-hackathon-2026/backend/src/nlp/lemmatizer.py) — класс `Lemmatizer`:
+- [x] **Задача 3.5**: Создать [nlp/lemmatizer.py](file:///d:/Semyon/programming/python/nornickel-hackathon-2026/backend/src/nlp/lemmatizer.py) — класс `Lemmatizer`:
   - `__init__()` — загрузка `spacy.load("ru_core_news_sm")`
   - `lemmatize(text: str) -> str` — лемматизация строки (приведение к начальной форме)
 
-- [ ] **Задача 3.6**: Создать [prompts/extraction.py](file:///d:/Semyon/programming/python/nornickel-hackathon-2026/backend/src/prompts/extraction.py) — константа `EXTRACTION_SYSTEM_PROMPT` (системный промпт из спецификации Модуль 2)
+- [x] **Задача 3.6**: Создать [prompts/extraction.py](file:///d:/Semyon/programming/python/nornickel-hackathon-2026/backend/src/prompts/extraction.py) — константа `EXTRACTION_SYSTEM_PROMPT` (системный промпт из спецификации Модуль 2)
 
-- [ ] **Задача 3.7**: Создать [api/dependencies.py](file:///d:/Semyon/programming/python/nornickel-hackathon-2026/backend/src/api/dependencies.py) — DI-провайдеры:
+- [x] **Задача 3.7**: Создать [api/dependencies.py](file:///d:/Semyon/programming/python/nornickel-hackathon-2026/backend/src/api/dependencies.py) — DI-провайдеры:
   - `get_neo4j_connection() -> Neo4jConnection` (из `app.state`)
   - `get_graph_repository(conn) -> GraphRepository`
   - `get_llm_client() -> LLMClient` (singleton из `app.state`)
@@ -180,11 +180,11 @@
   - `get_lemmatizer() -> Lemmatizer` (singleton из `app.state`)
   - Type aliases: `GraphRepoDep`, `LLMClientDep`, `EmbeddingDep`, `LemmatizerDep`
 
-- [ ] **Задача 3.8**: Создать [api/v1/router.py](file:///d:/Semyon/programming/python/nornickel-hackathon-2026/backend/src/api/v1/router.py) — агрегирующий роутер v1, подключение sub-роутеров с prefix
+- [x] **Задача 3.8**: Создать [api/v1/router.py](file:///d:/Semyon/programming/python/nornickel-hackathon-2026/backend/src/api/v1/router.py) — агрегирующий роутер v1, подключение sub-роутеров с prefix
 
-- [ ] **Задача 3.9**: Подключить роутер v1 в [main.py](file:///d:/Semyon/programming/python/nornickel-hackathon-2026/backend/src/main.py) → `app.include_router(v1_router, prefix="/api/v1")`
+- [x] **Задача 3.9**: Подключить роутер v1 в [main.py](file:///d:/Semyon/programming/python/nornickel-hackathon-2026/backend/src/main.py) → `app.include_router(v1_router, prefix="/api/v1")`
 
-- [ ] **Задача 3.10**: Инициализировать `LLMClient`, `EmbeddingService`, `Lemmatizer` в `lifespan` и сохранить в `app.state`
+- [x] **Задача 3.10**: Инициализировать `LLMClient`, `EmbeddingService`, `Lemmatizer` в `lifespan` и сохранить в `app.state`
 
 - [ ] **Задача 3.11**: ✅ Проверка
   - [ ] Приложение стартует без ошибок

@@ -7,9 +7,8 @@ class Settings(BaseSettings):
     NEO4J_PASSWORD: str = "password"
 
     LLM_API_KEY: str = ""
-    LLM_FOLDER_ID: str = ""
     LLM_MODEL_NAME: str = "gpt://<folder_id>/yandexgpt/latest"
-    LLM_BASE_URL: str = "https://llm.api.cloud.yandex.net/api/v1"
+    LLM_BASE_URL: str = "https://ai.api.cloud.yandex.net/v1"
     LLM_CONCURRENCY: int = 10
 
     EMBEDDING_MODEL_NAME: str = (
