@@ -102,11 +102,11 @@
 
 > **Зависит от:** Этап 1
 
-- [ ] **Задача 2.1**: Создать [graph/connection.py](file:///d:/Semyon/programming/python/nornickel-hackathon-2026/backend/src/graph/connection.py) — управление Neo4j драйвером:
+- [x] **Задача 2.1**: Создать [graph/connection.py](file:///d:/Semyon/programming/python/nornickel-hackathon-2026/backend/src/graph/connection.py) — управление Neo4j драйвером:
   - `Neo4jConnection` класс: `async_driver` (через `neo4j.AsyncGraphDatabase.driver`), методы `connect()`, `close()`, `get_session() -> AsyncSession`
   - Драйвер создаётся один раз при старте приложения (в `lifespan`), закрывается при остановке
 
-- [ ] **Задача 2.2**: Создать [graph/queries.py](file:///d:/Semyon/programming/python/nornickel-hackathon-2026/backend/src/graph/queries.py) — Cypher-запросы как строковые константы:
+- [x] **Задача 2.2**: Создать [graph/queries.py](file:///d:/Semyon/programming/python/nornickel-hackathon-2026/backend/src/graph/queries.py) — Cypher-запросы как строковые константы:
   - `CREATE_CONSTRAINTS` — UNIQUE CONSTRAINT на `Document.filename`, `Chunk.chunk_id`, `Entity.name` для каждого label (`Element`, `Material`, `Property`, `Process`, `Equipment`)
   - `CREATE_VECTOR_INDEX` — Vector Index на поле `embedding` узлов Entity
   - `CREATE_FULLTEXT_INDEX` — Full-Text Index на поле `synonyms` узлов Entity
@@ -116,7 +116,7 @@
   - `MERGE_RELATIONSHIP` — MERGE смысловой связи между Entity
   - `LINK_ENTITY_TO_CHUNK` — CREATE связи `EXTRACTED_FROM`
 
-- [ ] **Задача 2.3**: Создать [graph/repository.py](file:///d:/Semyon/programming/python/nornickel-hackathon-2026/backend/src/graph/repository.py) — класс `GraphRepository`:
+- [x] **Задача 2.3**: Создать [graph/repository.py](file:///d:/Semyon/programming/python/nornickel-hackathon-2026/backend/src/graph/repository.py) — класс `GraphRepository`:
   - `__init__(self, driver: AsyncDriver)`
   - `async init_schema()` — выполняет все CREATE CONSTRAINTS и INDEX
   - `async merge_document(doc_meta: DocumentMeta) -> None`
@@ -125,7 +125,7 @@
   - `async merge_relationship(rel: RelationshipData) -> None`
   - `async link_entity_to_chunk(entity_name: str, chunk_id: str) -> None`
 
-- [ ] **Задача 2.4**: Обновить [main.py](file:///d:/Semyon/programming/python/nornickel-hackathon-2026/backend/src/main.py) — в `lifespan`:
+- [x] **Задача 2.4**: Обновить [main.py](file:///d:/Semyon/programming/python/nornickel-hackathon-2026/backend/src/main.py) — в `lifespan`:
   - Создание `Neo4jConnection`, вызов `connect()`
   - Вызов `GraphRepository.init_schema()` (создание constraints и индексов)
   - При завершении — `connection.close()`

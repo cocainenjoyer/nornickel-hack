@@ -1,5 +1,6 @@
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+
 class Settings(BaseSettings):
     NEO4J_URI: str = "bolt://localhost:7687"
     NEO4J_USER: str = "neo4j"
@@ -11,7 +12,9 @@ class Settings(BaseSettings):
     LLM_BASE_URL: str = "https://llm.api.cloud.yandex.net/api/v1"
     LLM_CONCURRENCY: int = 10
 
-    EMBEDDING_MODEL_NAME: str = "emb://b1giupcejj48q76k4kbi/text-embeddings-v2-query/latest"
+    EMBEDDING_MODEL_NAME: str = (
+        "emb://b1giupcejj48q76k4kbi/text-embeddings-v2-query/latest"
+    )
 
     CHUNK_SIZE: int = 800
     CHUNK_OVERLAP: int = 100
@@ -21,5 +24,6 @@ class Settings(BaseSettings):
     CORS_ORIGINS: list[str] = ["*"]
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
+
 
 settings = Settings()
