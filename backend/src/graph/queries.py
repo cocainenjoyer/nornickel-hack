@@ -87,3 +87,57 @@ UPDATE_ENTITY_SYNONYMS = """
 MATCH (e:Entity {name: $name})
 SET e.synonyms = $synonyms
 """
+
+# ==========================================
+# ПОИСК (Search)
+# ==========================================
+
+VECTOR_SEARCH = """
+CALL db.index.vector.queryNodes('entity_embedding', $top_k, $embedding)
+YIELD node, score
+RETURN node.name AS name, [l IN labels(node) WHERE l <> 'Entity'][0] AS label, node.description AS description, 
+       node.synonyms AS synonyms, score
+"""
+
+FULLTEXT_SEARCH = """
+CALL db.index.fulltext.queryNodes('entity_synonyms', $query, {limit: $top_k})
+YIELD node, score
+RETURN node.name AS name, [l IN labels(node) WHERE l <> 'Entity'][0] AS label, node.description AS description, 
+       node.synonyms AS synonyms, score
+"""
+
+HYBRID_SEARCH_BATCH = """
+UNWIND $queries AS q
+CALL (q) {
+    CALL db.index.vector.queryNodes('entity_embedding', q.top_k, q.embedding)
+    YIELD node, score
+    RETURN node, score AS vector_score, 0.0 AS text_score
+    UNION ALL
+    CALL db.index.fulltext.queryNodes('entity_synonyms', q.text_query, {limit: q.top_k})
+    YIELD node, score
+    RETURN node, 0.0 AS vector_score, score AS text_score
+}
+WITH node, max(vector_score) AS max_vec, max(text_score) AS max_text
+RETURN node.name AS name, [l IN labels(node) WHERE l <> 'Entity'][0] AS label, node.description AS description,
+       node.synonyms AS synonyms, (max_vec + max_text) AS score
+ORDER BY score DESC
+LIMIT $top_k
+"""
+
+# ==========================================
+# ОБХОД ГРАФА (Traversal)
+# ==========================================
+
+TRAVERSE_PATHS = """
+MATCH path = (start:Entity)-[r*1..2]-(end:Entity)
+WHERE start.name IN $entry_nodes
+  AND all(rel IN relationships(path) WHERE rel.confidence >= $min_confidence)
+RETURN path
+"""
+
+GET_CHUNKS_FOR_ENTITIES = """
+MATCH (e:Entity)-[:EXTRACTED_FROM]->(c:Chunk)
+WHERE e.name IN $entity_names
+RETURN c.chunk_id AS chunk_id, c.text AS text, c.chunk_index AS chunk_index,
+       c.page_number AS page_number, c.section AS section, c.source_filename AS source_filename
+"""

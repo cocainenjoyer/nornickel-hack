@@ -271,30 +271,30 @@
 > **Зависит от:** Этап 4
 
 **Инфраструктура для поиска:**
-- [ ] **Задача 5.1**: Создать [graph/vector_search.py](file:///d:/Semyon/programming/python/nornickel-hackathon-2026/backend/src/graph/vector_search.py) — класс `HybridSearcher`:
+- [x] **Задача 5.1**: Создать [graph/vector_search.py](file:///d:/Semyon/programming/python/nornickel-hackathon-2026/backend/src/graph/vector_search.py) — класс `HybridSearcher`:
   - `__init__(self, driver: AsyncDriver)`
   - `async vector_search(embedding: list[float], top_k: int = 10) -> list[EntityData]` — поиск по Vector Index
   - `async fulltext_search(query: str, top_k: int = 10) -> list[EntityData]` — поиск по Full-Text Index (BM25 на `synonyms`)
   - `async hybrid_search(embedding: list[float], text_query: str, top_k: int = 10) -> list[EntityData]` — объединение результатов векторного и лексического поиска, дедупликация
 
-- [ ] **Задача 5.2**: Добавить в [graph/queries.py](file:///d:/Semyon/programming/python/nornickel-hackathon-2026/backend/src/graph/queries.py) Cypher-запросы:
+- [x] **Задача 5.2**: Добавить в [graph/queries.py](file:///d:/Semyon/programming/python/nornickel-hackathon-2026/backend/src/graph/queries.py) Cypher-запросы:
   - `HYBRID_SEARCH_BATCH` — `UNWIND` массив сущностей, для каждой — vector search + fulltext search, объединение результатов
   - `VECTOR_SEARCH` — запрос к Vector Index
   - `FULLTEXT_SEARCH` — запрос к Full-Text Index
 
 **Компоненты фичи:**
 
-- [ ] **Задача 5.3**: Создать [graph/traversal.py](file:///d:/Semyon/programming/python/nornickel-hackathon-2026/backend/src/graph/traversal.py) — класс `GraphTraverser`:
+- [x] **Задача 5.3**: Создать [graph/traversal.py](file:///d:/Semyon/programming/python/nornickel-hackathon-2026/backend/src/graph/traversal.py) — класс `GraphTraverser`:
   - `__init__(self, driver: AsyncDriver)`
   - `async find_paths(entry_nodes: list[str], max_hops: int = 2, min_confidence: float = 0.4) -> list[PathData]` — Cypher-запрос: поиск путей длиной до 2 от точек входа с фильтрацией по confidence
 
-- [ ] **Задача 5.4**: Добавить в [graph/queries.py](file:///d:/Semyon/programming/python/nornickel-hackathon-2026/backend/src/graph/queries.py):
+- [x] **Задача 5.4**: Добавить в [graph/queries.py](file:///d:/Semyon/programming/python/nornickel-hackathon-2026/backend/src/graph/queries.py):
   - `TRAVERSE_PATHS` — Cypher с `MATCH path = (start)-[*1..2]-(end) WHERE ...`
   - `GET_CHUNKS_FOR_ENTITIES` — получение чанков по связи `EXTRACTED_FROM` для привязки источников
 
-- [ ] **Задача 5.5**: ✅ Проверка
-  - [ ] Unit-тест: hybrid_search по запросу «флотация» возвращает релевантные сущности из загруженных документов
-  - [ ] Unit-тест: find_paths от найденных сущностей возвращает пути с confidence > 0.4
+- [x] **Задача 5.5**: ✅ Проверка
+  - [x] Unit-тест: hybrid_search по запросу «флотация» возвращает релевантные сущности из загруженных документов
+  - [x] Unit-тест: find_paths от найденных сущностей возвращает пути с confidence > 0.4
 
 ---
 
