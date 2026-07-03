@@ -122,3 +122,21 @@ class GraphRepository:
         """Обновление массива синонимов узла."""
         async with self.driver.session() as session:
             await session.run(queries.UPDATE_ENTITY_SYNONYMS, name=name, synonyms=synonyms)
+
+    async def delete_relationship(self, source: str, target: str, rel_type: str) -> bool:
+        """Удаление связи между сущностями (экспертная корректировка)."""
+        async with self.driver.session() as session:
+            result = await session.run(
+                queries.DELETE_RELATIONSHIP,
+                source=source,
+                target=target,
+                rel_type=rel_type,
+            )
+            record = await result.single()
+            deleted = record["deleted_count"] if record else 0
+            if deleted > 0:
+                logger.info(f"Deleted relationship {source} -[{rel_type}]-> {target}")
+            else:
+                logger.warning(f"Relationship not found: {source} -[{rel_type}]-> {target}")
+            return deleted > 0
+

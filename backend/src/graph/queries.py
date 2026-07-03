@@ -141,3 +141,15 @@ WHERE e.name IN $entity_names
 RETURN c.chunk_id AS chunk_id, c.text AS text, c.chunk_index AS chunk_index,
        c.page_number AS page_number, c.section AS section, c.source_filename AS source_filename
 """
+
+# ==========================================
+# ЭКСПЕРТНАЯ КОРРЕКТИРОВКА (Feedback)
+# ==========================================
+
+DELETE_RELATIONSHIP = """
+MATCH (s:Entity {name: $source})-[r]->(t:Entity {name: $target})
+WHERE type(r) = $rel_type
+DELETE r
+RETURN count(r) AS deleted_count
+"""
+
