@@ -199,7 +199,7 @@
 
 **Компоненты фичи:**
 
-- [ ] **Задача 4.1**: Создать [ingestion/parser.py](file:///d:/Semyon/programming/python/nornickel-hackathon-2026/backend/src/ingestion/parser.py) — класс `DocumentParser`:
+- [x] **Задача 4.1**: Создать [ingestion/parser.py](file:///d:/Semyon/programming/python/nornickel-hackathon-2026/backend/src/ingestion/parser.py) — класс `DocumentParser`:
   - `parse_pdf(file_bytes: bytes, filename: str) -> tuple[list[ChunkData], DocumentMeta]` — извлечение текста через PyMuPDF, метаданных (authors, publication_date)
   - `parse_docx(file_bytes: bytes, filename: str) -> tuple[list[ChunkData], DocumentMeta]` — извлечение через python-docx
   - `parse_xlsx(file_bytes: bytes, filename: str) -> tuple[list[ChunkData], DocumentMeta]` — конвертация таблиц в текст (`"Заголовок1: значение1; ..."`) через openpyxl, обработка merged_cells
@@ -208,17 +208,17 @@
 
   > **Примечание:** `parsing/` в существующей структуре переименовывается в `ingestion/` для соответствия спецификации.
 
-- [ ] **Задача 4.2**: Создать [ingestion/chunker.py](file:///d:/Semyon/programming/python/nornickel-hackathon-2026/backend/src/ingestion/chunker.py) — класс `TextChunker`:
+- [x] **Задача 4.2**: Создать [ingestion/chunker.py](file:///d:/Semyon/programming/python/nornickel-hackathon-2026/backend/src/ingestion/chunker.py) — класс `TextChunker`:
   - `__init__(self, chunk_size: int, chunk_overlap: int)` — настройка `RecursiveCharacterTextSplitter` из LangChain
   - `chunk(text: str, source_filename: str, page_number: int, section: str | None) -> list[ChunkData]` — разбиение текста на чанки с заполнением метаданных
 
-- [ ] **Задача 4.3**: Создать [ingestion/extractor.py](file:///d:/Semyon/programming/python/nornickel-hackathon-2026/backend/src/ingestion/extractor.py) — класс `KnowledgeExtractor`:
+- [x] **Задача 4.3**: Создать [ingestion/extractor.py](file:///d:/Semyon/programming/python/nornickel-hackathon-2026/backend/src/ingestion/extractor.py) — класс `KnowledgeExtractor`:
   - `__init__(self, llm_client: LLMClient, semaphore_limit: int)`
   - `async extract_from_chunk(chunk: ChunkData) -> ExtractionResultSchema` — один вызов LLM для одного чанка
   - `async extract_batch(chunks: list[ChunkData]) -> list[ExtractionResultSchema]` — обработка батча через `asyncio.Semaphore` (ограничение параллелизма по rate-limit)
   - Валидация JSON-ответа через Pydantic `ExtractionResultSchema`
 
-- [ ] **Задача 4.4**: Создать [ingestion/entity_resolution.py](file:///d:/Semyon/programming/python/nornickel-hackathon-2026/backend/src/ingestion/entity_resolution.py) — класс `EntityResolver`:
+- [x] **Задача 4.4**: Создать [ingestion/entity_resolution.py](file:///d:/Semyon/programming/python/nornickel-hackathon-2026/backend/src/ingestion/entity_resolution.py) — класс `EntityResolver`:
   - `__init__(self, graph_repo: GraphRepository, embedding_service: EmbeddingService, lemmatizer: Lemmatizer, similarity_threshold: float)`
   - `async resolve(entity: EntityData) -> EntityData` — полный цикл:
     1. Лемматизация `entity.name`
@@ -228,11 +228,11 @@
     5. Если similarity > threshold → merge (добавление имени в synonyms существующего узла)
     6. Иначе → возврат как нового узла
 
-- [ ] **Задача 4.5**: Добавить в [graph/repository.py](file:///d:/Semyon/programming/python/nornickel-hackathon-2026/backend/src/graph/repository.py) методы:
+- [x] **Задача 4.5**: Добавить в [graph/repository.py](file:///d:/Semyon/programming/python/nornickel-hackathon-2026/backend/src/graph/repository.py) методы:
   - `async get_entities_by_label(label: str) -> list[EntityData]` — выборка существующих сущностей с эмбеддингами для entity resolution
   - `async update_entity_synonyms(name: str, synonyms: list[str]) -> None` — обновление синонимов при merge
 
-- [ ] **Задача 4.6**: Создать [services/indexing_service.py](file:///d:/Semyon/programming/python/nornickel-hackathon-2026/backend/src/services/indexing_service.py) — класс `IndexingService`:
+- [x] **Задача 4.6**: Создать [services/indexing_service.py](file:///d:/Semyon/programming/python/nornickel-hackathon-2026/backend/src/services/indexing_service.py) — класс `IndexingService`:
   - `__init__(self, parser, chunker, extractor, resolver, graph_repo)` — все зависимости через конструктор
   - `async process_file(file_bytes: bytes, filename: str, content_type: str, task_id: str) -> TaskStatsSchema` — полный пайплайн:
     1. Парсинг → список raw-текстов по страницам + DocumentMeta
@@ -244,19 +244,19 @@
     7. Возврат статистики
   - `async process_batch(files: list[tuple[bytes, str, str]], task_id: str) -> TaskStatsSchema` — обработка нескольких файлов
 
-- [ ] **Задача 4.7**: Реализовать in-memory хранение статусов задач — словарь `task_store: dict[str, TaskStatusResponseSchema]` в `app.state` (для хакатона достаточно; в продакшене — Redis/БД)
+- [x] **Задача 4.7**: Реализовать in-memory хранение статусов задач — словарь `task_store: dict[str, TaskStatusResponseSchema]` в `app.state` (для хакатона достаточно; в продакшене — Redis/БД)
 
-- [ ] **Задача 4.8**: Создать [api/v1/documents.py](file:///d:/Semyon/programming/python/nornickel-hackathon-2026/backend/src/api/v1/documents.py) — роутер `documents`:
+- [x] **Задача 4.8**: Создать [api/v1/documents.py](file:///d:/Semyon/programming/python/nornickel-hackathon-2026/backend/src/api/v1/documents.py) — роутер `documents`:
   - `POST /documents/upload` — приём `List[UploadFile]`, валидация MIME-типов, генерация `task_id` (uuid4), запуск `IndexingService.process_batch` через `BackgroundTasks`, возврат `DocumentUploadResponseSchema` со статусом `HTTP_202_ACCEPTED`
   - `GET /documents/status/{task_id}` — получение статуса из `task_store`, возврат `TaskStatusResponseSchema`
 
-- [ ] **Задача 4.9**: Добавить DI-провайдеры для `IndexingService` в [api/dependencies.py](file:///d:/Semyon/programming/python/nornickel-hackathon-2026/backend/src/api/dependencies.py):
+- [x] **Задача 4.9**: Добавить DI-провайдеры для `IndexingService` в [api/dependencies.py](file:///d:/Semyon/programming/python/nornickel-hackathon-2026/backend/src/api/dependencies.py):
   - `get_indexing_service(...)` с зависимостями на parser, chunker, extractor, resolver, graph_repo
   - `IndexingServiceDep` type alias
 
-- [ ] **Задача 4.10**: Подключить роутер `documents` в [api/v1/router.py](file:///d:/Semyon/programming/python/nornickel-hackathon-2026/backend/src/api/v1/router.py)
+- [x] **Задача 4.10**: Подключить роутер `documents` в [api/v1/router.py](file:///d:/Semyon/programming/python/nornickel-hackathon-2026/backend/src/api/v1/router.py)
 
-- [ ] **Задача 4.11**: ✅ Проверка
+- [x] **Задача 4.11**: ✅ Проверка (Ожидает действий пользователя)
   - [ ] Swagger UI: эндпоинты `POST /api/v1/documents/upload` и `GET /api/v1/documents/status/{task_id}` видны
   - [ ] Загрузка тестового DOCX файла (`Гипотезы КГМК.docx`) → `202 Accepted` + `task_id`
   - [ ] `GET /api/v1/documents/status/{task_id}` → статус переходит `queued` → `processing` → `completed`

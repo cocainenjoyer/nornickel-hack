@@ -11,7 +11,7 @@ COPY pyproject.toml uv.lock ./
 # Install dependencies using uv
 RUN uv sync --frozen --no-dev
 
-# Download spaCy model
+# Загрузка языковой модели для лемматизации русского языка
 RUN uv run python -m spacy download ru_core_news_sm
 
 # Copy the rest of the application

@@ -100,3 +100,25 @@ class GraphRepository:
             await session.run(
                 queries.LINK_ENTITY_TO_CHUNK, entity_name=entity_name, chunk_id=chunk_id
             )
+
+    async def get_entities_by_label(self, label: str) -> list[EntitySchema]:
+        """Получение всех сущностей с заданным label для дедупликации."""
+        async with self.driver.session() as session:
+            result = await session.run(queries.GET_ENTITIES_BY_LABEL, label=label)
+            entities = []
+            async for record in result:
+                entities.append(
+                    EntitySchema(
+                        name=record["name"],
+                        label=label,  # type: ignore
+                        description=record["description"],
+                        synonyms=record["synonyms"] or [],
+                        embedding=record["embedding"],
+                    )
+                )
+            return entities
+
+    async def update_entity_synonyms(self, name: str, synonyms: list[str]) -> None:
+        """Обновление массива синонимов узла."""
+        async with self.driver.session() as session:
+            await session.run(queries.UPDATE_ENTITY_SYNONYMS, name=name, synonyms=synonyms)

@@ -75,3 +75,15 @@ MATCH (e:Entity {name: $entity_name})
 MATCH (c:Chunk {chunk_id: $chunk_id})
 MERGE (e)-[:EXTRACTED_FROM]->(c)
 """
+
+GET_ENTITIES_BY_LABEL = """
+MATCH (e:Entity)
+WHERE $label IN labels(e)
+RETURN e.name AS name, e.description AS description, 
+       e.synonyms AS synonyms, e.embedding AS embedding
+"""
+
+UPDATE_ENTITY_SYNONYMS = """
+MATCH (e:Entity {name: $name})
+SET e.synonyms = $synonyms
+"""
