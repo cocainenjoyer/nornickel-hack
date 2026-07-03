@@ -12,6 +12,10 @@ from src.ingestion.chunker import TextChunker
 from src.ingestion.extractor import KnowledgeExtractor
 from src.ingestion.entity_resolution import EntityResolver
 from src.services.indexing_service import IndexingService
+from src.graph.vector_search import HybridSearcher
+from src.graph.traversal import GraphTraverser
+from src.services.scoring_service import ScoringService
+from src.services.inference_service import InferenceService
 
 def get_neo4j_connection(request: Request) -> Neo4jConnection:
     """Провайдер подключения к Neo4j."""
@@ -70,3 +74,43 @@ def get_indexing_service(
     )
 
 IndexingServiceDep = Annotated[IndexingService, Depends(get_indexing_service)]
+
+def get_hybrid_searcher(
+    conn: Annotated[Neo4jConnection, Depends(get_neo4j_connection)]
+) -> HybridSearcher:
+    """Провайдер гибридного поиска."""
+    return HybridSearcher(conn.driver)
+
+def get_graph_traverser(
+    conn: Annotated[Neo4jConnection, Depends(get_neo4j_connection)]
+) -> GraphTraverser:
+    """Провайдер обхода графа."""
+    return GraphTraverser(conn.driver)
+
+def get_scoring_service() -> ScoringService:
+    """Провайдер сервиса оценки (scoring)."""
+    return ScoringService()
+
+HybridSearcherDep = Annotated[HybridSearcher, Depends(get_hybrid_searcher)]
+GraphTraverserDep = Annotated[GraphTraverser, Depends(get_graph_traverser)]
+ScoringServiceDep = Annotated[ScoringService, Depends(get_scoring_service)]
+
+def get_inference_service(
+    llm_client: LLMClientDep,
+    embedding_service: EmbeddingDep,
+    hybrid_searcher: HybridSearcherDep,
+    graph_traverser: GraphTraverserDep,
+    scoring_service: ScoringServiceDep,
+    graph_repo: GraphRepoDep,
+) -> InferenceService:
+    """Провайдер сервиса инференса (генерации гипотез)."""
+    return InferenceService(
+        llm_client=llm_client,
+        embedding_service=embedding_service,
+        hybrid_searcher=hybrid_searcher,
+        graph_traverser=graph_traverser,
+        scoring_service=scoring_service,
+        graph_repo=graph_repo,
+    )
+
+InferenceServiceDep = Annotated[InferenceService, Depends(get_inference_service)]

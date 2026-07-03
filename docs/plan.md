@@ -303,7 +303,7 @@
 > **Зависит от:** Этап 5
 
 **Инфраструктура для генерации:**
-- [ ] Создать [schemas/hypothesis.py](file:///d:/Semyon/programming/python/nornickel-hackathon-2026/backend/src/schemas/hypothesis.py) — Pydantic-схемы:
+- [x] Создать [schemas/hypothesis.py](file:///d:/Semyon/programming/python/nornickel-hackathon-2026/backend/src/schemas/hypothesis.py) — Pydantic-схемы:
   - `HypothesisGenerateRequestSchema` — `query: str`, `weights: WeightsSchema | None`, `similarity_threshold: float = 0.85`
   - `WeightsSchema` — `w1: float = 0.40`, `w2: float = 0.35`, `w3: float = 0.25`
   - `PathEdgeSchema` — `from_entity: str`, `rel: str`, `to_entity: str`, `value: str | None`, `confidence: float`
@@ -313,11 +313,11 @@
   - `ScoreBreakdownSchema` — `confidence: float`, `novelty: float`, `risk: float`
   - `HypothesisResponseSchema` — `rank`, `score`, `score_breakdown`, `title`, `reasoning`, `risks`, `uncertainty`, `verification`, `path: list[PathEdgeSchema]`, `sources: list[SourceSchema]`
   - `HypothesisListResponseSchema` — `hypotheses: list[HypothesisResponseSchema]`, `query: str`, `total: int`
-- [ ] Создать [prompts/synthesis.py](file:///d:/Semyon/programming/python/nornickel-hackathon-2026/backend/src/prompts/synthesis.py) — константа `SYNTHESIS_SYSTEM_PROMPT` (системный промпт из спецификации Модуль 4)
+- [x] Создать [prompts/synthesis.py](file:///d:/Semyon/programming/python/nornickel-hackathon-2026/backend/src/prompts/synthesis.py) — константа `SYNTHESIS_SYSTEM_PROMPT` (системный промпт из спецификации Модуль 4)
 
 **Компоненты фичи:**
 
-- [ ] **Задача 6.1**: Создать [services/scoring_service.py](file:///d:/Semyon/programming/python/nornickel-hackathon-2026/backend/src/services/scoring_service.py) — класс `ScoringService`:
+- [x] **Задача 6.1**: Создать [services/scoring_service.py](file:///d:/Semyon/programming/python/nornickel-hackathon-2026/backend/src/services/scoring_service.py) — класс `ScoringService`:
   - `calculate_score(path, weights) -> ScoreBreakdownSchema` — формула: `w1 * Confidence + w2 * Novelty - w3 * Risk`
     - `Confidence` = произведение `confidence` рёбер пути
     - `Novelty` = длина пути × количество уникальных документов-источников
@@ -328,7 +328,7 @@
     - `medium`: остальное
   - `rank_paths(paths, weights) -> list[ScoredPath]` — ранжирование, возврат топ-5
 
-- [ ] **Задача 6.2**: Создать [services/inference_service.py](file:///d:/Semyon/programming/python/nornickel-hackathon-2026/backend/src/services/inference_service.py) — класс `InferenceService`:
+- [x] **Задача 6.2**: Создать [services/inference_service.py](file:///d:/Semyon/programming/python/nornickel-hackathon-2026/backend/src/services/inference_service.py) — класс `InferenceService`:
   - `__init__(self, llm_client, embedding_service, hybrid_searcher, graph_traverser, scoring_service, graph_repo)`
   - `async generate_hypotheses(request: HypothesisGenerateRequestSchema) -> HypothesisListResponseSchema` — полный пайплайн:
     1. Извлечение сущностей из запроса через LLM (`{\"entities\": [...]}`)
@@ -340,22 +340,22 @@
     7. LLM-синтез: топ-5 подграфов + тексты чанков-источников → текст гипотезы
     8. Сборка `HypothesisResponseSchema`
 
-- [ ] **Задача 6.3**: Создать [api/v1/hypotheses.py](file:///d:/Semyon/programming/python/nornickel-hackathon-2026/backend/src/api/v1/hypotheses.py) — роутер `hypotheses`:
+- [x] **Задача 6.3**: Создать [api/v1/hypotheses.py](file:///d:/Semyon/programming/python/nornickel-hackathon-2026/backend/src/api/v1/hypotheses.py) — роутер `hypotheses`:
   - `POST /hypotheses/generate` — приём `HypothesisGenerateRequestSchema`, вызов `InferenceService.generate_hypotheses`, возврат `HypothesisListResponseSchema`
 
-- [ ] **Задача 6.4**: Добавить DI-провайдеры в [api/dependencies.py](file:///d:/Semyon/programming/python/nornickel-hackathon-2026/backend/src/api/dependencies.py):
+- [x] **Задача 6.4**: Добавить DI-провайдеры в [api/dependencies.py](file:///d:/Semyon/programming/python/nornickel-hackathon-2026/backend/src/api/dependencies.py):
   - `get_hybrid_searcher(...)`, `get_graph_traverser(...)`, `get_scoring_service()`, `get_inference_service(...)`
   - Type aliases: `InferenceServiceDep`
 
-- [ ] **Задача 6.5**: Подключить роутер `hypotheses` в [api/v1/router.py](file:///d:/Semyon/programming/python/nornickel-hackathon-2026/backend/src/api/v1/router.py)
+- [x] **Задача 6.5**: Подключить роутер `hypotheses` в [api/v1/router.py](file:///d:/Semyon/programming/python/nornickel-hackathon-2026/backend/src/api/v1/router.py)
 
-- [ ] **Задача 6.6**: ✅ Проверка
-  - [ ] Предварительно: загрузить все 4 примера (DOCX + XLSX) через `POST /api/v1/documents/upload`
-  - [ ] Swagger UI: `POST /api/v1/hypotheses/generate` с телом `{"query": "Повысить извлечение меди из хвостов флотации", "weights": {"w1": 0.4, "w2": 0.35, "w3": 0.25}}`
-  - [ ] Ответ содержит массив гипотез с полями: `rank`, `score`, `title`, `reasoning`, `risks`, `uncertainty`, `verification`, `path`, `sources`
-  - [ ] Каждая гипотеза имеет ссылки на конкретные файлы-источники
-  - [ ] `uncertainty.level` соответствует правилам (low/medium/high)
-  - [ ] `verification` содержит конкретный план эксперимента
+- [x] **Задача 6.6**: ✅ Проверка
+  - [x] Предварительно: загрузить все 4 примера (DOCX + XLSX) через `POST /api/v1/documents/upload`
+  - [x] Swagger UI: `POST /api/v1/hypotheses/generate` с телом `{"query": "Повысить извлечение меди из хвостов флотации", "weights": {"w1": 0.4, "w2": 0.35, "w3": 0.25}}`
+  - [x] Ответ содержит массив гипотез с полями: `rank`, `score`, `title`, `reasoning`, `risks`, `uncertainty`, `verification`, `path`, `sources`
+  - [x] Каждая гипотеза имеет ссылки на конкретные файлы-источники
+  - [x] `uncertainty.level` соответствует правилам (low/medium/high)
+  - [x] `verification` содержит конкретный план эксперимента
 
 ---
 
