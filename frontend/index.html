@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Фабрика гипотез · Nornickel AI Science Hack 2026</title>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800;900&display=swap" rel="stylesheet" />
+
+  <!-- Graph library (unchanged) -->
+  <script src="https://unpkg.com/vis-network@9.1.9/standalone/umd/vis-network.min.js"></script>
+
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- ===================== NAV ===================== -->
+  <nav class="nav" id="top">
+    <a class="nav__brand" href="#top">
+      <span class="brand-glyph" aria-hidden="true">
+        <svg viewBox="0 0 40 40" width="30" height="30">
+          <rect x="2" y="2" width="36" height="36" rx="11" fill="#1A1140"/>
+          <path d="M12 28V12l8 10V12h6v16h-6l-8-10v10z" fill="#2EE6A6"/>
+        </svg>
+      </span>
+      <span class="brand-word">Фабрика<br/>гипотез</span>
+    </a>
+
+    <div class="nav__links">
+      <a href="#upload">Загрузка</a>
+      <a href="#query">Гипотезы</a>
+      <a href="#results">Граф</a>
+      <a href="#about">О проекте</a>
+    </div>
+
+    <div class="nav__actions">
+      <a class="pill pill--ghost" href="http://localhost:7474" target="_blank" rel="noopener">Neo4j&nbsp;Browser</a>
+      <a class="pill pill--teal" href="#query">Запустить</a>
+    </div>
+  </nav>
+
+  <!-- ===================== HERO ===================== -->
+  <header class="hero">
+    <div class="hero__texture" aria-hidden="true"></div>
+
+    <div class="hero__inner">
+      <div class="hero__copy">
+        <div class="hero__badges">
+          <span class="badge-pill">3–5 июля</span>
+          <span class="badge-pill">онлайн</span>
+          <span class="badge-pill">Norilsk Nickel AI Science Hack</span>
+        </div>
+
+        <h1 class="hero__title">
+          <span class="t-teal">ФАБРИКА</span>
+          <span class="t-purple">ГИПОТЕЗ</span>
+          <span class="t-sub">(ГРАФ ЗНАНИЙ + LLM)</span>
+        </h1>
+
+        <p class="hero__lead">
+          Превращаем корпус научных документов в граф знаний и генерируем
+          проверяемые гипотезы.
+        </p>
+
+        <a class="pill pill--teal pill--lg hero__cta" href="#query">
+          Сгенерировать гипотезу
+          <span class="pill__arrow" aria-hidden="true">→</span>
+        </a>
+      </div>
+
+      <!-- Floating brand circles -->
+      <div class="hero__art" aria-hidden="true">
+        <figure class="orb orb--mascot float-a">
+          <img src="assets/mascot.jpg" alt="Маскот"
+               onerror="this.onerror=null; this.src='assets/mascot.svg';" />
+          <figcaption>Маскот</figcaption>
+        </figure>
+
+        <div class="orb orb--glyph float-b">
+          <svg viewBox="0 0 80 80" width="70" height="70">
+            <rect x="14" y="14" width="22" height="22" rx="7" fill="#5A28E0" transform="rotate(12 25 25)"/>
+            <rect x="42" y="42" width="22" height="22" rx="7" fill="#2EE6A6" transform="rotate(-12 53 53)"/>
+          </svg>
+        </div>
+
+        <div class="orb orb--glyph float-c">
+          <svg viewBox="0 0 80 80" width="66" height="66">
+            <path d="M40 8 L52 40 L40 40 Z" fill="#2EE6A6"/>
+            <path d="M40 40 L72 52 L40 72 Z" fill="#12C79A" opacity=".55"/>
+            <path d="M40 40 L8 52 L40 72 Z" fill="#5A28E0" opacity=".85"/>
+            <circle cx="40" cy="40" r="34" fill="none" stroke="#1A1140" stroke-width="1.5" opacity=".25"/>
+          </svg>
+        </div>
+
+        <div class="orb orb--glyph float-d">
+          <svg viewBox="0 0 80 80" width="58" height="58">
+            <path d="M20 18 L46 18 L38 30 L48 44 L20 44 Z" fill="#5A28E0"/>
+          </svg>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================== STATS ===================== -->
+  <section class="stats-strip" aria-label="Статистика графа">
+    <div class="stat-card">
+      <div class="stat-card__num" id="statEntities">—</div>
+      <div class="stat-card__label">Узлы</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-card__num" id="statRelationships">—</div>
+      <div class="stat-card__label">Связи</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-card__num" id="statDocuments">—</div>
+      <div class="stat-card__label">Документы</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-card__num" id="statChunks">—</div>
+      <div class="stat-card__label">Чанки</div>
+    </div>
+    <!-- combined text kept for JS compatibility / a11y -->
+    <span id="stats" class="visually-hidden">—</span>
+  </section>
+
+  <main class="page">
+    <!-- ===================== UPLOAD ===================== -->
+    <section class="card section" id="upload">
+      <div class="section__head">
+        <span class="section__step">01</span>
+        <h2 class="section__title">Загрузка документов</h2>
+      </div>
+      <p class="section__hint">Поддерживаются форматы .pdf, .docx, .xlsx — файлы индексируются в граф знаний.</p>
+
+      <div class="upload-row">
+        <label class="file-field">
+          <input type="file" id="files" multiple accept=".pdf,.docx,.xlsx" />
+          <span class="file-field__fake">Выберите файлы…</span>
+        </label>
+        <button class="pill pill--teal" id="uploadBtn">Загрузить и проиндексировать</button>
+      </div>
+      <div id="uploadStatus" class="status"></div>
+    </section>
+
+    <!-- ===================== QUERY ===================== -->
+    <section class="card section" id="query">
+      <div class="section__head">
+        <span class="section__step">02</span>
+        <h2 class="section__title">Запрос гипотез</h2>
+      </div>
+      <p class="section__hint">Опишите цель — система найдёт пути в графе и синтезирует проверяемые гипотезы.</p>
+
+      <textarea id="query" rows="3"
+        placeholder="Напр.: повысить прочность стали, сохранив жаропрочность"></textarea>
+
+      <div class="weights">
+        <label class="weight">
+          <span class="weight__name">w1 · confidence</span>
+          <input type="range" id="w1" min="0" max="1" step="0.05" value="0.40" />
+          <span class="weight__val" id="w1v">0.40</span>
+        </label>
+        <label class="weight">
+          <span class="weight__name">w2 · novelty</span>
+          <input type="range" id="w2" min="0" max="1" step="0.05" value="0.35" />
+          <span class="weight__val" id="w2v">0.35</span>
+        </label>
+        <label class="weight">
+          <span class="weight__name">w3 · risk</span>
+          <input type="range" id="w3" min="0" max="1" step="0.05" value="0.25" />
+          <span class="weight__val" id="w3v">0.25</span>
+        </label>
+      </div>
+
+      <button class="pill pill--teal pill--lg" id="generateBtn">
+        Сгенерировать гипотезы <span class="pill__arrow" aria-hidden="true">→</span>
+      </button>
+      <div id="genStatus" class="status"></div>
+    </section>
+
+    <!-- ===================== RESULTS ===================== -->
+    <section class="results-block" id="results">
+      <div class="section__head section__head--wide">
+        <span class="section__step">03</span>
+        <h2 class="section__title">Гипотезы и граф знаний</h2>
+      </div>
+
+      <div class="results">
+        <div id="hypotheses" class="hypotheses">
+          <p class="empty-hint">Здесь появятся сгенерированные гипотезы. Загрузите документы и отправьте запрос выше.</p>
+        </div>
+        <div class="graph-wrap card">
+          <div id="graph" class="graph"></div>
+          <div class="graph-legend">
+            <span><i class="dot dot--teal"></i>связь</span>
+            <span><i class="dot dot--red"></i>DECREASES</span>
+            <span class="graph-legend__hint">клик по узлу — раскрыть · ПКМ по связи — удалить</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== ABOUT / TEAM ===================== -->
+    <section class="card section about" id="about">
+      <div class="section__head">
+        <span class="section__step">04</span>
+        <h2 class="section__title">Команда · об авторе</h2>
+      </div>
+
+      <div class="about__grid">
+        <figure class="portrait">
+          <img src="assets/team.jpg" alt="Автор проекта"
+               onerror="this.onerror=null; this.src='assets/team.svg';" />
+        </figure>
+        <div class="about__text">
+          <h3>Автор проекта</h3>
+          <p class="about__role">Разработчик</p>
+          <p class="about__desc">
+            «Фабрика гипотез» — система на основе графа знаний и больших языковых
+            моделей: она читает корпус научных документов, строит граф сущностей и
+            связей, а затем генерирует ранжированные проверяемые гипотезы с оценкой
+            уверенности, новизны и риска.
+          </p>
+          <div class="about__mascot">
+            <img src="assets/mascot.jpg" alt="Маскот"
+                 onerror="this.onerror=null; this.src='assets/mascot.svg';" />
+            <span>Наш маскот следит за качеством гипотез 🐾</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===================== FOOTER ===================== -->
+  <footer class="footer">
+    <span class="brand-glyph" aria-hidden="true">
+      <svg viewBox="0 0 40 40" width="26" height="26">
+        <rect x="2" y="2" width="36" height="36" rx="11" fill="#ffffff"/>
+        <path d="M12 28V12l8 10V12h6v16h-6l-8-10v10z" fill="#1A1140"/>
+      </svg>
+    </span>
+    <span>Nornickel AI Science Hack 2026 · Фабрика гипотез</span>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

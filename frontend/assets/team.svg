@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+  <defs>
+    <linearGradient id="tbg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#5A28E0"/>
+      <stop offset="100%" stop-color="#12C79A"/>
+    </linearGradient>
+  </defs>
+  <rect width="200" height="200" fill="url(#tbg)"/>
+  <!-- shoulders / black sweater -->
+  <path d="M36 200 q6 -52 64 -52 t64 52 Z" fill="#161616"/>
+  <path d="M84 158 q16 12 32 0 l0 20 -32 0 Z" fill="#1f1f1f"/>
+  <!-- neck -->
+  <rect x="88" y="128" width="24" height="26" rx="10" fill="#e0ab86"/>
+  <!-- face -->
+  <ellipse cx="100" cy="104" rx="38" ry="42" fill="#eab690"/>
+  <!-- ears -->
+  <circle cx="63" cy="106" r="7" fill="#e0ab86"/>
+  <circle cx="137" cy="106" r="7" fill="#e0ab86"/>
+  <!-- curly hair -->
+  <g fill="#241a12">
+    <circle cx="72" cy="66" r="18"/>
+    <circle cx="92" cy="56" r="19"/>
+    <circle cx="114" cy="58" r="18"/>
+    <circle cx="132" cy="70" r="16"/>
+    <circle cx="60" cy="86" r="14"/>
+    <circle cx="140" cy="88" r="14"/>
+    <circle cx="100" cy="52" r="18"/>
+    <path d="M58 92 q-6 26 8 44 l6 -8 q-10 -18 -6 -34 Z"/>
+    <path d="M142 92 q6 26 -8 44 l-6 -8 q10 -18 6 -34 Z"/>
+  </g>
+  <!-- brows -->
+  <path d="M76 96 q10 -6 20 -1" fill="none" stroke="#241a12" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M124 96 q-10 -6 -20 -1" fill="none" stroke="#241a12" stroke-width="3.5" stroke-linecap="round"/>
+  <!-- eyes -->
+  <ellipse cx="86" cy="106" rx="5.5" ry="6.5" fill="#2b2119"/>
+  <ellipse cx="114" cy="106" rx="5.5" ry="6.5" fill="#2b2119"/>
+  <!-- nose + ring -->
+  <path d="M100 108 l-4 16 q4 4 8 0" fill="none" stroke="#c98f6a" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="96" cy="126" r="3" fill="none" stroke="#d9c37a" stroke-width="2"/>
+  <!-- mouth -->
+  <path d="M88 134 q12 8 24 0" fill="none" stroke="#a5674a" stroke-width="3.5" stroke-linecap="round"/>
+</svg>
