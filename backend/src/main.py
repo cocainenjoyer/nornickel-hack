@@ -6,11 +6,11 @@ from src.config import settings
 from src.graph.connection import Neo4jConnection
 from src.graph.repository import GraphRepository
 from src.clients.llm_client import LLMClient
-from src.nlp.embeddings import EmbeddingService
 from src.nlp.lemmatizer import Lemmatizer
 from src.api.v1.router import v1_router
 from src.exceptions import HypothesisFactoryException, TaskNotFoundException
 from src.logger import setup_logger
+from src.nlp.embeddings import get_embedding_service
 
 logger = setup_logger(__name__)
 
@@ -18,6 +18,7 @@ logger = setup_logger(__name__)
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Neo4j init
+    logger.info("Initializing Neo4j connection...")
     connection = Neo4jConnection()
     await connection.connect()
     app.state.neo4j_connection = connection
@@ -27,26 +28,28 @@ async def lifespan(app: FastAPI):
         await repo.init_schema()
 
     # LLM init
+    logger.info("Initializing LLM client...")
     app.state.llm_client = LLMClient(
         api_key=settings.LLM_API_KEY,
         base_url=settings.LLM_BASE_URL,
         model_name=settings.LLM_MODEL_NAME,
     )
-    
+
     # Embeddings init
-    app.state.embedding_service = EmbeddingService(
-        model_name=settings.EMBEDDING_MODEL_NAME,
-        api_key=settings.LLM_API_KEY,
-        concurrency=settings.LLM_CONCURRENCY,
-    )
-    
+    logger.info("Initializing embedding service (USE_LOCAL_EMBEDDINGS=%s)...", settings.USE_LOCAL_EMBEDDINGS)
+    app.state.embedding_service = get_embedding_service()
+    logger.info("Embedding service ready.")
+
     # Lemmatizer init
+    logger.info("Initializing Lemmatizer...")
     try:
         app.state.lemmatizer = Lemmatizer()
+        logger.info("Lemmatizer ready.")
     except Exception as e:
-        print(f"Warning: Failed to load Lemmatizer: {e}")
+        logger.warning("Failed to load Lemmatizer: %s", e)
         app.state.lemmatizer = None
 
+    logger.info("Application startup complete.")
     yield
 
     await app.state.embedding_service.close()

@@ -1,14 +1,24 @@
-"""Сервис для генерации эмбеддингов через Yandex API."""
+"""Сервис для генерации эмбеддингов через Yandex API или локально."""
 
 import asyncio
 import logging
+from typing import Protocol
 
 import httpx
+
+from src.config import settings
+from sentence_transformers import SentenceTransformer
 
 logger = logging.getLogger(__name__)
 
 
-class EmbeddingService:
+class EmbeddingService(Protocol):
+    async def embed(self, text: str) -> list[float]: ...
+    async def embed_batch(self, texts: list[str]) -> list[list[float]]: ...
+    async def close(self) -> None: ...
+
+
+class YandexEmbeddingService:
     """Сервис для генерации эмбеддингов через Yandex Foundation Models API."""
 
     def __init__(self, model_name: str, api_key: str, concurrency: int = 10):
@@ -66,3 +76,42 @@ class EmbeddingService:
             results[i] = task.result()
 
         return results
+
+
+class LocalEmbeddingService:
+    """Локальный сервис эмбеддингов через sentence-transformers."""
+
+    def __init__(self, model_name: str):
+        self.model_name = model_name
+        logger.info("Loading local embedding model: %s", model_name)
+        self._model = SentenceTransformer(model_name)
+        logger.info("Local embedding model loaded successfully.")
+
+    async def close(self) -> None:
+        """Закрытие сервиса (заглушка)."""
+        pass
+
+    async def embed(self, text: str) -> list[float]:
+        """Генерация одного эмбеддинга асинхронно (чтобы не блочить GIL)."""
+        return (await self.embed_batch([text]))[0]
+
+    async def embed_batch(self, texts: list[str]) -> list[list[float]]:
+        """Батч-генерация эмбеддингов асинхронно."""
+        if not texts:
+            return []
+
+        # Запускаем в отдельном потоке, чтобы инференс (особенно на CPU) не блокировал event loop
+        embeddings = await asyncio.to_thread(self._model.encode, texts, show_progress_bar=False)
+        return embeddings.tolist()
+
+
+def get_embedding_service() -> YandexEmbeddingService | LocalEmbeddingService:
+    """Фабрика для создания сервиса эмбеддингов на основе конфигурации."""
+    if settings.USE_LOCAL_EMBEDDINGS:
+        return LocalEmbeddingService(model_name=settings.LOCAL_EMBEDDING_MODEL)
+    else:
+        return YandexEmbeddingService(
+            model_name=settings.EMBEDDING_MODEL_NAME,
+            api_key=settings.LLM_API_KEY,
+            concurrency=settings.LLM_CONCURRENCY,
+        )

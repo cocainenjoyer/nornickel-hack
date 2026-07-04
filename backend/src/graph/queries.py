@@ -1,3 +1,5 @@
+from src.config import settings
+
 CREATE_CONSTRAINTS = [
     "CREATE CONSTRAINT IF NOT EXISTS FOR (d:Document) REQUIRE d.filename IS UNIQUE",
     "CREATE CONSTRAINT IF NOT EXISTS FOR (c:Chunk) REQUIRE c.chunk_id IS UNIQUE",
@@ -9,13 +11,13 @@ CREATE_CONSTRAINTS = [
     "CREATE CONSTRAINT IF NOT EXISTS FOR (eq:Equipment) REQUIRE eq.name IS UNIQUE",
 ]
 
-CREATE_VECTOR_INDEX = """
+CREATE_VECTOR_INDEX = f"""
 CREATE VECTOR INDEX entity_embedding IF NOT EXISTS
 FOR (e:Entity) ON (e.embedding)
-OPTIONS {indexConfig: {
- `vector.dimensions`: 256,
+OPTIONS {{indexConfig: {{
+ `vector.dimensions`: {settings.EMBEDDING_DIMENSION},
  `vector.similarity_function`: 'cosine'
-}}
+}}}}
 """
 
 CREATE_FULLTEXT_INDEX = """

@@ -15,6 +15,10 @@ class Settings(BaseSettings):
         "emb://b1giupcejj48q76k4kbi/text-embeddings-v2-query/latest"
     )
 
+    USE_LOCAL_EMBEDDINGS: bool = True
+    LOCAL_EMBEDDING_MODEL: str = "intfloat/multilingual-e5-base"
+    EMBEDDING_DIMENSION: int = 768
+
     CHUNK_SIZE: int = 800
     CHUNK_OVERLAP: int = 100
 
