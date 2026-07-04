@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+  <defs>
+    <radialGradient id="mbg" cx="50%" cy="40%" r="70%">
+      <stop offset="0%" stop-color="#dff7ec"/>
+      <stop offset="100%" stop-color="#b9e9d6"/>
+    </radialGradient>
+    <linearGradient id="face" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#8fbf6a"/>
+      <stop offset="100%" stop-color="#5f9146"/>
+    </linearGradient>
+  </defs>
+  <rect width="200" height="200" fill="url(#mbg)"/>
+  <!-- jacket -->
+  <path d="M40 200 q10 -46 60 -46 t60 46 Z" fill="#6b6f4a"/>
+  <path d="M78 168 h44 v32 h-44 Z" fill="#7d8154"/>
+  <!-- face -->
+  <ellipse cx="100" cy="120" rx="46" ry="50" fill="url(#face)"/>
+  <ellipse cx="100" cy="150" rx="26" ry="20" fill="#6ea04f"/>
+  <!-- cheeks/brow -->
+  <path d="M62 108 q16 -14 34 -2" fill="none" stroke="#4c7439" stroke-width="4" stroke-linecap="round"/>
+  <path d="M138 108 q-16 -14 -34 -2" fill="none" stroke="#4c7439" stroke-width="4" stroke-linecap="round"/>
+  <!-- eyes -->
+  <ellipse cx="82" cy="118" rx="11" ry="12" fill="#f3f4ee"/>
+  <ellipse cx="118" cy="118" rx="11" ry="12" fill="#f3f4ee"/>
+  <circle cx="83" cy="120" r="5.5" fill="#243018"/>
+  <circle cx="117" cy="120" r="5.5" fill="#243018"/>
+  <!-- nostrils -->
+  <ellipse cx="92" cy="140" rx="2.6" ry="3.4" fill="#33471f"/>
+  <ellipse cx="108" cy="140" rx="2.6" ry="3.4" fill="#33471f"/>
+  <!-- mouth -->
+  <path d="M84 156 q16 10 32 0" fill="none" stroke="#33471f" stroke-width="3.5" stroke-linecap="round"/>
+  <!-- ushanka hat -->
+  <path d="M46 92 q-14 4 -12 30 q10 6 20 2 l4 -30 Z" fill="#9a9a9a"/>
+  <path d="M154 92 q14 4 12 30 q-10 6 -20 2 l-4 -30 Z" fill="#9a9a9a"/>
+  <path d="M52 96 q48 -46 96 0 q6 -34 -48 -40 q-54 6 -48 40 Z" fill="#8f8f8f"/>
+  <ellipse cx="100" cy="70" rx="52" ry="30" fill="#a3a3a3"/>
+  <ellipse cx="100" cy="66" rx="52" ry="26" fill="#b0b0b0"/>
+  <!-- red star -->
+  <path d="M100 44 l5.9 12 13.2 1.9 -9.6 9.3 2.3 13.1 -11.8 -6.2 -11.8 6.2 2.3 -13.1 -9.6 -9.3 13.2 -1.9 Z" fill="#d33a34"/>
+</svg>

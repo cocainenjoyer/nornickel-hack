@@ -4,68 +4,69 @@
  
 @layer base {
   :root {
-    /* Linear/Vercel Light Theme */
-    --background: 0 0% 100%;
-    --foreground: 240 10% 3.9%;
+    /* Nornickel Hackathon Brand Theme */
+    --background: 160 50% 98%; /* #E9FBF3 */
+    --foreground: 251 58% 16%; /* var(--ink) */
 
     --card: 0 0% 100%;
-    --card-foreground: 240 10% 3.9%;
+    --card-foreground: 251 58% 16%;
  
     --popover: 0 0% 100%;
-    --popover-foreground: 240 10% 3.9%;
+    --popover-foreground: 251 58% 16%;
  
-    --primary: 240 5.9% 10%;
-    --primary-foreground: 0 0% 98%;
+    /* Primary: Teal */
+    --primary: 160 78% 54%;
+    --primary-foreground: 251 58% 16%;
  
-    --secondary: 240 4.8% 95.9%;
-    --secondary-foreground: 240 5.9% 10%;
+    /* Secondary: Purple */
+    --secondary: 256 74% 52%;
+    --secondary-foreground: 0 0% 100%;
  
-    --muted: 240 4.8% 95.9%;
-    --muted-foreground: 240 3.8% 46.1%;
+    --muted: 217 11% 95%;
+    --muted-foreground: 217 11% 40%;
  
-    --accent: 240 4.8% 95.9%;
-    --accent-foreground: 240 5.9% 10%;
+    --accent: 165 83% 43%; /* teal-deep */
+    --accent-foreground: 0 0% 100%;
  
-    --destructive: 0 84.2% 60.2%;
+    --destructive: 354 100% 67%; /* #ff5a6a */
     --destructive-foreground: 0 0% 98%;
 
-    --border: 240 5.9% 90%;
-    --input: 240 5.9% 90%;
-    --ring: 240 10% 3.9%;
+    --border: 195 24% 92%; /* #e7eef0 */
+    --input: 195 24% 92%;
+    --ring: 160 78% 54%;
  
-    --radius: 0.5rem;
+    --radius: 1.5rem; /* Large rounded pill-like shapes */
   }
  
   .dark {
-    /* Linear/Vercel Dark Theme */
-    --background: 240 10% 3.9%; /* #09090b */
-    --foreground: 0 0% 98%; /* #fafafa */
+    /* Nornickel Hackathon Dark Theme - Neutral Background */
+    --background: 240 10% 3.9%; /* Neutral very dark gray */
+    --foreground: 0 0% 98%; 
  
-    --card: 240 10% 3.9%; /* Same as bg for clean look, or slightly lighter 240 5% 6% */
+    --card: 240 10% 6%;
     --card-foreground: 0 0% 98%;
  
-    --popover: 240 10% 3.9%;
+    --popover: 240 10% 6%;
     --popover-foreground: 0 0% 98%;
  
-    --primary: 0 0% 98%;
-    --primary-foreground: 240 5.9% 10%;
+    --primary: 160 78% 54%;
+    --primary-foreground: 251 58% 16%;
  
-    --secondary: 240 3.7% 15.9%;
-    --secondary-foreground: 0 0% 98%;
+    --secondary: 256 74% 65%;
+    --secondary-foreground: 251 58% 16%;
  
-    --muted: 240 3.7% 15.9%;
-    --muted-foreground: 240 5% 64.9%;
+    --muted: 240 5% 15%;
+    --muted-foreground: 240 5% 65%;
  
-    --accent: 240 3.7% 15.9%;
-    --accent-foreground: 0 0% 98%;
+    --accent: 165 83% 43%;
+    --accent-foreground: 0 0% 100%;
  
-    --destructive: 0 62.8% 30.6%;
+    --destructive: 354 100% 67%;
     --destructive-foreground: 0 0% 98%;
  
-    /* Very subtle borders */
-    --border: 240 3.7% 15.9%;
-    --input: 240 3.7% 15.9%;
-    --ring: 240 4.9% 83.9%;
+    --border: 240 5% 15%;
+    --input: 240 5% 15%;
+    --ring: 160 78% 54%;
   }
 }
  

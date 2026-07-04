@@ -30,7 +30,7 @@ export type Hypothesis = {
   sources: { text: string; filename: string; page: number }[]
 }
 
-export function GenerateView() {
+export function GenerateView({ isDemoMode = false }: { isDemoMode?: boolean }) {
   const [query, setQuery] = useState("")
   const [showSettings, setShowSettings] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -55,6 +55,69 @@ export function GenerateView() {
     setLoading(true)
     setResults([])
     
+    if (isDemoMode) {
+      setTimeout(() => {
+        setResults([
+          {
+            rank: 1,
+            score: 0.89,
+            score_breakdown: { confidence: 0.92, novelty: 0.75, risk: 0.40 },
+            title: "Гипотеза: Снижение дозировки ксантогената повысит селективность разделения пентландита и пирротина",
+            reasoning: "Предполагается, что избыточный расход собирателя (бутилового ксантогената калия) при флотации вкрапленных руд приводит к неселективной гидрофобизации пирротина, что увеличивает его переход в концентрат и разубоживает продукт. Если снизить дозировку на 10-15 г/т, это позволит депрессировать часть пирротина без потерь пентландита, увеличив содержание никеля в черновом концентрате на 1.2-1.5%.",
+            risks: "Возможное снижение извлечения платиноидов (МПГ); риск нестабильности пенного слоя при колебаниях производительности.",
+            uncertainty: {
+              level: "medium",
+              factors: ["Влияние изменения реагентного режима на извлечение МПГ", "Скорость окисления поверхности минералов в текущих условиях"],
+              missing_data: ["Данные по флотируемости минералов платиновой группы при сниженном расходе собирателя"]
+            },
+            verification: {
+              experiment_type: "Лабораторные флотационные опыты по открытому циклу",
+              success_criteria: "Прирост содержания Ni > 1.0% при сохранении извлечения",
+              failure_criteria: "Падение извлечения МПГ более чем на 0.5%",
+              estimated_resources: "2 недели лабораторных тестов, 50 кг пробы руды"
+            },
+            path: [
+              { source: "Ксантогенат калия", relation: "INCREASES", target: "Флотируемость пирротина" },
+              { source: "Флотируемость пирротина", relation: "DECREASES", target: "Качество концентрата" }
+            ],
+            sources: [
+              { text: "Оптимизация реагентного режима для вкрапленных руд...", filename: "Отчет_ОФ_2024.pdf", page: 12 },
+              { text: "Исследование флотируемости пирротин-содержащих руд", filename: "НИР_Флотация_2023.docx", page: 45 }
+            ]
+          },
+          {
+            rank: 2,
+            score: 0.76,
+            score_breakdown: { confidence: 0.80, novelty: 0.85, risk: 0.65 },
+            title: "Гипотеза: Предварительная аэрация кислородом ускорит пассивацию пирротина",
+            reasoning: "Если перед основной флотацией подавать технический кислород в пульпу, то на поверхности пирротина быстрее образуется гидрофильная пленка гидроксида железа. В отличие от пентландита, пирротин окисляется быстрее. Это усилит депрессию пирротина и позволит повысить качество никелевого концентрата на 0.8-1.0%.",
+            risks: "Высокие капитальные затраты на установку кислородной станции.",
+            uncertainty: {
+              level: "high",
+              factors: ["Точное время аэрации для достижения оптимума", "Коррозия оборудования"],
+              missing_data: ["Степень окисления минералов в реальных условиях фабрики"]
+            },
+            verification: {
+              experiment_type: "Полупромышленные испытания с модульной кислородной установкой",
+              success_criteria: "Повышение содержания никеля в черновом концентрате на 1.0% без потери извлечения",
+              failure_criteria: "Отсутствие значимого прироста или сильная коррозия контрольных образцов",
+              estimated_resources: "3 месяца, аренда оборудования, 500 тыс. руб."
+            },
+            path: [
+              { source: "Кислород", relation: "OXIDIZES", target: "Пирротин" },
+              { source: "Окисление пирротина", relation: "INCREASES", target: "Качество никелевого концентрата" }
+            ],
+            sources: [
+              { text: "Применение аэрации в процессах флотации полиметаллических руд", filename: "Статья_Горный_журнал.pdf", page: 3 }
+            ]
+          }
+        ])
+        setLoading(false)
+        toast.success("Гипотезы сгенерированы (Демо-режим)")
+      }, 3000)
+      return
+    }
+
     try {
       const res = await axios.post("/api/v1/hypotheses/generate", {
         query,
@@ -103,9 +166,17 @@ export function GenerateView() {
       <ScrollArea className="flex-1 p-4 md:p-8 pb-32">
         <div className="max-w-7xl mx-auto flex flex-col gap-6">
           {!loading && results.length === 0 && (
-            <div className="flex flex-col items-center justify-center h-[50vh] text-center opacity-50">
-              <h2 className="text-2xl font-semibold mb-2">Какую гипотезу мы будем исследовать?</h2>
-              <p>Введите целевой KPI или проблему, например "Снизить потери в хвостах на 15%"</p>
+            <div className="flex flex-col items-center justify-center h-[60vh] text-center">
+              <div className="relative mb-8 animate-in zoom-in duration-500">
+                <div className="w-48 h-48 rounded-full border-4 border-primary overflow-hidden shadow-xl bg-card">
+                  <img src="/assets/mascot.svg" alt="Mascot" className="w-full h-full object-cover" />
+                </div>
+                <div className="absolute -bottom-4 left-1/2 -translate-x-1/2 bg-foreground text-background text-xs font-bold px-4 py-1.5 rounded-full shadow-lg whitespace-nowrap">
+                  Ваш маскот
+                </div>
+              </div>
+              <h2 className="text-2xl font-semibold mb-2 text-foreground">Какую гипотезу мы будем исследовать?</h2>
+              <p className="text-muted-foreground max-w-md">Введите целевой KPI или проблему, например "Снизить потери в хвостах на 15%"</p>
             </div>
           )}
 
@@ -122,7 +193,7 @@ export function GenerateView() {
         </div>
       </ScrollArea>
 
-      <div className="absolute bottom-0 left-0 right-0 bg-background/80 backdrop-blur-md border-t border-border p-4">
+      <div className="absolute bottom-4 left-4 right-4 md:bottom-8 md:left-1/2 md:-translate-x-1/2 md:w-[800px] bg-background/80 backdrop-blur-md border border-border p-4 rounded-2xl shadow-lg z-10">
         <div className="max-w-7xl mx-auto flex flex-col gap-4">
           
           {showSettings && (
