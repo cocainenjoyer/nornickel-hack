@@ -3,6 +3,7 @@ import logging
 import asyncio
 from openai import AsyncOpenAI
 from openai import RateLimitError, InternalServerError
+from src.utils.profiler import profile_async_time
 
 logger = logging.getLogger(__name__)
 
@@ -14,6 +15,7 @@ class LLMClient:
         
         self.client = AsyncOpenAI(api_key=api_key, base_url=base_url)
 
+    @profile_async_time
     async def _generate_with_retry(self, messages: list[dict], response_format: dict | None = None) -> str:
         max_retries = 3
         base_delay = 1.0

@@ -6,6 +6,7 @@ chunks fetch, параллельный LLM-синтез через asyncio.TaskG
 
 import asyncio
 
+from src.utils.profiler import profile_async_time
 from src.clients.llm_client import LLMClient
 from src.logger import setup_logger
 logger = setup_logger(__name__)
@@ -44,6 +45,7 @@ class InferenceService:
         self.scoring_service = scoring_service
         self.graph_repo = graph_repo
 
+    @profile_async_time
     async def generate_hypotheses(
         self, request: HypothesisGenerateRequestSchema
     ) -> HypothesisListResponseSchema:
@@ -129,6 +131,7 @@ class InferenceService:
             hypotheses=hypotheses, query=request.query, total=len(hypotheses)
         )
 
+    @profile_async_time
     async def _fetch_chunks_parallel(
         self, paths: list[PathResponseSchema]
     ) -> list[tuple[PathResponseSchema, list[ChunkResponseSchema]]]:
@@ -156,6 +159,7 @@ class InferenceService:
 
         return results
 
+    @profile_async_time
     async def _synthesize_parallel(
         self,
         ranked_paths: list[ScoredPath],

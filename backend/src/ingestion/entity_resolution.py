@@ -5,6 +5,7 @@ batch resolve для обработки всех сущностей докуме
 """
 
 import numpy as np
+from src.utils.profiler import profile_async_time
 
 from src.graph.repository import GraphRepository
 from src.logger import setup_logger
@@ -112,6 +113,7 @@ class EntityResolver:
             else:
                 self._embedding_matrices[label] = np.vstack([matrix, vec])
 
+    @profile_async_time
     async def resolve_batch(
         self, entities: list[EntitySchema]
     ) -> list[EntitySchema]:

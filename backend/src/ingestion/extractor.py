@@ -1,6 +1,7 @@
 """Извлечение структурированных знаний из текста через LLM."""
 
 import asyncio
+from src.utils.profiler import profile_async_time
 
 from src.clients.llm_client import LLMClient
 from src.exceptions import LLMExtractionError
@@ -44,6 +45,7 @@ class KnowledgeExtractor:
                 )
                 return ExtractionResultSchema()
 
+    @profile_async_time
     async def extract_batch(
         self, chunks: list[ChunkSchema]
     ) -> list[ExtractionResultSchema]:

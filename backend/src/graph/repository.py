@@ -1,4 +1,5 @@
 from neo4j import AsyncDriver
+from src.utils.profiler import profile_async_time
 
 from src.graph import queries
 from src.logger import setup_logger
@@ -144,6 +145,7 @@ class GraphRepository:
     # БАТЧ-МЕТОДЫ
     # ==========================================
 
+    @profile_async_time
     async def merge_chunks_batch(self, chunks: list[ChunkSchema]) -> None:
         """Батч-запись чанков одним UNWIND-запросом."""
         if not chunks:
@@ -169,6 +171,7 @@ class GraphRepository:
 
         logger.info("Batch merged %d chunks", len(chunks))
 
+    @profile_async_time
     async def merge_entities_batch(self, entities: list[EntitySchema]) -> None:
         """Батч-запись сущностей, сгруппированных по label."""
         if not entities:
@@ -199,6 +202,7 @@ class GraphRepository:
         total = sum(len(v) for v in by_label.values())
         logger.info("Batch merged %d entities across %d labels", total, len(by_label))
 
+    @profile_async_time
     async def merge_relationships_batch(self, rels: list[RelationshipSchema]) -> None:
         """Батч-запись связей, сгруппированных по типу."""
         if not rels:
