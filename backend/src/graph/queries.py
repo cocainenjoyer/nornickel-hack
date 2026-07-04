@@ -89,6 +89,63 @@ SET e.synonyms = $synonyms
 """
 
 # ==========================================
+# БАТЧ-ОПЕРАЦИИ (Bulk UNWIND)
+# ==========================================
+
+MERGE_CHUNKS_BATCH = """
+UNWIND $chunks AS chunk
+MERGE (c:Chunk {chunk_id: chunk.chunk_id})
+SET c.text = chunk.text,
+    c.chunk_index = chunk.chunk_index,
+    c.page_number = chunk.page_number,
+    c.section = chunk.section,
+    c.source_filename = chunk.source_filename
+WITH c, chunk
+MATCH (d:Document {filename: chunk.source_filename})
+MERGE (c)-[:FROM_DOCUMENT]->(d)
+"""
+
+
+def get_merge_entities_batch_query(label: str) -> str:
+    """Генерация батч-запроса для создания/обновления сущностей."""
+    return f"""
+    UNWIND $entities AS entity
+    MERGE (e:Entity:{label} {{name: entity.name}})
+    SET e.description = entity.description,
+        e.synonyms = entity.synonyms,
+        e.embedding = entity.embedding
+    """
+
+
+def get_merge_relationships_batch_query(rel_type: str) -> str:
+    """Генерация батч-запроса для создания связей."""
+    return f"""
+    UNWIND $relationships AS rel
+    MATCH (s:Entity {{name: rel.source}})
+    MATCH (t:Entity {{name: rel.target}})
+    MERGE (s)-[r:{rel_type}]->(t)
+    SET r.value = rel.value,
+        r.condition = rel.condition,
+        r.concentration = rel.concentration,
+        r.raw_relation = rel.raw_relation,
+        r.confidence = rel.confidence
+    """
+
+
+LINK_ENTITIES_TO_CHUNKS_BATCH = """
+UNWIND $links AS link
+MATCH (e:Entity {name: link.entity_name})
+MATCH (c:Chunk {chunk_id: link.chunk_id})
+MERGE (e)-[:EXTRACTED_FROM]->(c)
+"""
+
+UPDATE_ENTITY_SYNONYMS_BATCH = """
+UNWIND $updates AS upd
+MATCH (e:Entity {name: upd.name})
+SET e.synonyms = upd.synonyms
+"""
+
+# ==========================================
 # ПОИСК (Search)
 # ==========================================
 

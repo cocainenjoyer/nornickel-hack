@@ -4,12 +4,14 @@ import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
 import { toast } from "sonner"
+import axios from "axios"
 
 export function UploadView() {
   const [isDragging, setIsDragging] = useState(false)
   const [files, setFiles] = useState<File[]>([])
   const [uploading, setUploading] = useState(false)
   const [progress, setProgress] = useState(0)
+  const [statusText, setStatusText] = useState("")
 
   const handleDrag = useCallback((e: React.DragEvent) => {
     e.preventDefault()
@@ -39,31 +41,63 @@ export function UploadView() {
   const handleUpload = async () => {
     if (files.length === 0) return
     setUploading(true)
-    setProgress(0)
-    
-    // Fake upload progress for UI demonstration
-    const interval = setInterval(() => {
-      setProgress(p => {
-        if (p >= 95) {
-          clearInterval(interval)
-          return p
-        }
-        return p + 5
-      })
-    }, 100)
+    setProgress(10)
+    setStatusText("Отправка файлов...")
 
     try {
-      // TODO: Connect to actual /api/v1/documents/upload API
-      await new Promise(r => setTimeout(r, 2000))
-      clearInterval(interval)
-      setProgress(100)
-      toast.success("Документы успешно загружены")
-      setFiles([])
-    } catch (err) {
-      toast.error("Не удалось загрузить документы")
+      // 1. Отправка файлов на бекенд
+      const formData = new FormData()
+      files.forEach((file) => formData.append("files", file))
+
+      const res = await axios.post("/api/v1/documents/upload", formData, {
+        headers: { "Content-Type": "multipart/form-data" },
+      })
+
+      const taskId = res.data.task_id
+      setProgress(30)
+      setStatusText("Индексация документов...")
+
+      // 2. Поллинг статуса задачи
+      const pollStatus = () => new Promise<void>((resolve, reject) => {
+        const interval = setInterval(async () => {
+          try {
+            const statusRes = await axios.get(`/api/v1/documents/status/${taskId}`)
+            const { status: taskStatus, stats } = statusRes.data
+
+            if (taskStatus === "processing") {
+              setProgress((p) => Math.min(p + 5, 90))
+              setStatusText("Извлечение знаний из документов...")
+            } else if (taskStatus === "completed") {
+              clearInterval(interval)
+              setProgress(100)
+              const nodesCount = stats?.nodes_created ?? 0
+              const relsCount = stats?.relationships_created ?? 0
+              toast.success(`Документы проиндексированы: ${nodesCount} сущностей, ${relsCount} связей`)
+              setFiles([])
+              resolve()
+            } else if (taskStatus === "failed") {
+              clearInterval(interval)
+              const errors = stats?.errors?.join("; ") || "Неизвестная ошибка"
+              toast.error("Ошибка индексации: " + errors)
+              reject(new Error(errors))
+            }
+          } catch (err) {
+            clearInterval(interval)
+            toast.error("Ошибка сети при проверке статуса")
+            reject(err)
+          }
+        }, 2000)
+      })
+
+      await pollStatus()
+    } catch (err: any) {
+      if (err?.response?.data?.detail) {
+        toast.error(err.response.data.detail)
+      }
     } finally {
       setUploading(false)
       setProgress(0)
+      setStatusText("")
     }
   }
 
@@ -115,7 +149,14 @@ export function UploadView() {
               </Button>
             </div>
             
-            {uploading && <Progress value={progress} className="h-2" />}
+            {uploading && (
+              <div className="flex flex-col gap-2">
+                <Progress value={progress} className="h-2" />
+                {statusText && (
+                  <p className="text-sm text-muted-foreground animate-pulse">{statusText}</p>
+                )}
+              </div>
+            )}
 
             <div className="grid gap-3">
               {files.map((file, i) => (

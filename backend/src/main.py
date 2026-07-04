@@ -32,6 +32,7 @@ async def lifespan(app: FastAPI):
     app.state.embedding_service = EmbeddingService(
         model_name=settings.EMBEDDING_MODEL_NAME,
         api_key=settings.LLM_API_KEY,
+        concurrency=settings.LLM_CONCURRENCY,
     )
     
     # Lemmatizer init
@@ -43,6 +44,7 @@ async def lifespan(app: FastAPI):
 
     yield
 
+    await app.state.embedding_service.close()
     await connection.close()
 
 

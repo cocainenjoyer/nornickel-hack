@@ -1,6 +1,9 @@
-"""Сервис индексации документов."""
+"""Сервис индексации документов.
 
-import asyncio
+Оптимизированная версия: батчевая обработка чанков, сущностей, связей
+через UNWIND-запросы Neo4j. Entity Resolution с in-memory кэшем.
+"""
+
 from typing import Any
 
 from src.exceptions import DocumentParsingError
@@ -11,6 +14,7 @@ from src.ingestion.extractor import KnowledgeExtractor
 from src.ingestion.parser import DocumentParser
 from src.logger import setup_logger
 from src.schemas.document import TaskStatsSchema
+from src.schemas.extraction import EntitySchema, RelationshipSchema
 
 logger = setup_logger(__name__)
 
@@ -45,7 +49,7 @@ class IndexingService:
         try:
             for file_bytes, filename, content_type in files:
                 file_stats = await self.process_file(file_bytes, filename, content_type)
-                
+
                 stats.nodes_created += file_stats.nodes_created
                 stats.relationships_created += file_stats.relationships_created
                 stats.chunks_processed += file_stats.chunks_processed
@@ -62,7 +66,7 @@ class IndexingService:
     async def process_file(
         self, file_bytes: bytes, filename: str, content_type: str
     ) -> TaskStatsSchema:
-        """Обработка одного файла."""
+        """Обработка одного файла (оптимизированный батчевый пайплайн)."""
         stats = TaskStatsSchema()
         logger.info("Starting processing file: %s", filename)
 
@@ -77,52 +81,98 @@ class IndexingService:
             chunks = self._chunker.chunk_pages(pages_text, filename)
             stats.chunks_processed = len(chunks)
 
-            # Запись чанков в Neo4j
-            for chunk in chunks:
-                await self._repo.merge_chunk(chunk)
+            # 3. Батч-запись чанков в Neo4j (один UNWIND вместо цикла)
+            await self._repo.merge_chunks_batch(chunks)
 
-            # 3. Экстракция
+            # 4. LLM-экстракция (уже параллельная через Semaphore)
             extraction_results = await self._extractor.extract_batch(chunks)
 
-            # 4. Entity Resolution & Запись в Neo4j
+            # 5. Проверка результатов экстракции
+            empty_count = sum(
+                1 for r in extraction_results if not r.nodes and not r.relationships
+            )
+            if empty_count == len(extraction_results):
+                raise RuntimeError(
+                    f"LLM-экстракция провалилась для всех {len(chunks)} чанков. "
+                    "Проверьте API-ключ и доступ к LLM."
+                )
+            if empty_count > 0:
+                logger.warning(
+                    "LLM-экстракция не удалась для %d из %d чанков",
+                    empty_count,
+                    len(chunks),
+                )
+
+            # 6. Сбор всех сущностей и связей из extraction results
+            all_entities: list[EntitySchema] = []
+            entity_chunk_links: list[dict[str, str]] = []
+            all_relationships: list[RelationshipSchema] = []
+
             for i, result in enumerate(extraction_results):
                 chunk = chunks[i]
                 chunk_id = f"{chunk.source_filename}_{chunk.chunk_index}"
 
                 for entity in result.nodes:
-                    # Разрешение сущности (Entity Resolution)
-                    resolved_entity = await self._resolver.resolve(entity)
-                    
-                    # Сохранение в Neo4j
-                    await self._repo.merge_entity(resolved_entity)
-                    stats.nodes_created += 1
-
-                    # Связь чанка и сущности
-                    await self._repo.link_entity_to_chunk(resolved_entity.name, chunk_id)
+                    all_entities.append(entity)
+                    # Запоминаем связь entity -> chunk (пока по оригинальному имени,
+                    # обновим после resolve)
+                    entity_chunk_links.append(
+                        {"entity_idx": len(all_entities) - 1, "chunk_id": chunk_id}
+                    )
 
                 for rel in result.relationships:
-                    # Внимание: здесь мы предполагаем, что имена source и target
-                    # тоже прошли лемматизацию во время resolve. Для простоты 
-                    # сохраняем как есть, так как LLM должен был отдать имена,
-                    # совпадающие с nodes, а resolve мог их поменять.
-                    # Для большей точности можно было бы маппить имена, но это
-                    # усложнит код. Оставляем как есть (MERGE_RELATIONSHIP 
-                    # просто привяжет к узлам с этими именами).
-                    
-                    # Приводим имена к лемматизированному виду
-                    lemmatized_source = self._resolver._lemmatizer.lemmatize(rel.source)
-                    lemmatized_target = self._resolver._lemmatizer.lemmatize(rel.target)
-                    
-                    if lemmatized_source:
-                        rel.source = lemmatized_source.title()
-                    if lemmatized_target:
-                        rel.target = lemmatized_target.title()
+                    all_relationships.append(rel)
 
-                    await self._repo.merge_relationship(rel)
-                    stats.relationships_created += 1
+            # 6. Батч Entity Resolution (кэш + матричный cosine + один embed_batch)
+            resolved_entities = await self._resolver.resolve_batch(all_entities)
+            stats.nodes_created = len(resolved_entities)
+
+            # 7. Обновляем имена в chunk links после resolve
+            final_links: list[dict[str, str]] = []
+            for link_info in entity_chunk_links:
+                idx = link_info["entity_idx"]
+                resolved = resolved_entities[idx]
+                final_links.append(
+                    {"entity_name": resolved.name, "chunk_id": link_info["chunk_id"]}
+                )
+
+            # 8. Лемматизация source/target в связях
+            for rel in all_relationships:
+                lemmatized_source = self._resolver._lemmatizer.lemmatize(rel.source)
+                lemmatized_target = self._resolver._lemmatizer.lemmatize(rel.target)
+
+                if lemmatized_source:
+                    rel.source = lemmatized_source.title()
+                if lemmatized_target:
+                    rel.target = lemmatized_target.title()
+
+            stats.relationships_created = len(all_relationships)
+
+            # 9. Дедупликация сущностей по имени (после resolve могут быть дубликаты)
+            unique_entities: dict[str, EntitySchema] = {}
+            for entity in resolved_entities:
+                # При дубликате оставляем последнюю версию (с более полными synonyms)
+                unique_entities[entity.name] = entity
+
+            # 10. Батч-запись в Neo4j (по одному запросу на операцию)
+            await self._repo.merge_entities_batch(list(unique_entities.values()))
+
+            # Обновление синонимов для сущностей, которые были смёрджены
+            synonym_updates: list[dict] = []
+            seen_names: set[str] = set()
+            for entity in resolved_entities:
+                if entity.name not in seen_names and entity.synonyms:
+                    synonym_updates.append(
+                        {"name": entity.name, "synonyms": entity.synonyms}
+                    )
+                    seen_names.add(entity.name)
+
+            await self._repo.update_entity_synonyms_batch(synonym_updates)
+            await self._repo.link_entities_to_chunks_batch(final_links)
+            await self._repo.merge_relationships_batch(all_relationships)
 
             logger.info("File %s processed successfully", filename)
-            
+
         except DocumentParsingError as e:
             msg = f"Parsing error in {filename}: {e}"
             logger.error(msg)

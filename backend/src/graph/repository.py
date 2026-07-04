@@ -140,3 +140,116 @@ class GraphRepository:
                 logger.warning(f"Relationship not found: {source} -[{rel_type}]-> {target}")
             return deleted > 0
 
+    # ==========================================
+    # БАТЧ-МЕТОДЫ
+    # ==========================================
+
+    async def merge_chunks_batch(self, chunks: list[ChunkSchema]) -> None:
+        """Батч-запись чанков одним UNWIND-запросом."""
+        if not chunks:
+            return
+
+        chunks_data = [
+            {
+                "chunk_id": f"{c.source_filename}_{c.chunk_index}",
+                "text": c.text,
+                "chunk_index": c.chunk_index,
+                "page_number": c.page_number,
+                "section": c.section,
+                "source_filename": c.source_filename,
+            }
+            for c in chunks
+        ]
+
+        async with self.driver.session() as session:
+            await session.run(queries.MERGE_CHUNKS_BATCH, chunks=chunks_data)
+
+        logger.info("Batch merged %d chunks", len(chunks))
+
+    async def merge_entities_batch(self, entities: list[EntitySchema]) -> None:
+        """Батч-запись сущностей, сгруппированных по label."""
+        if not entities:
+            return
+
+        # Группировка по label (каждый label имеет свой Cypher-запрос)
+        from collections import defaultdict
+
+        by_label: dict[str, list[dict]] = defaultdict(list)
+        for e in entities:
+            by_label[e.label].append(
+                {
+                    "name": e.name,
+                    "description": e.description,
+                    "synonyms": e.synonyms,
+                    "embedding": e.embedding,
+                }
+            )
+
+        async with self.driver.session() as session:
+            for label, entities_data in by_label.items():
+                query = queries.get_merge_entities_batch_query(label)
+                await session.run(query, entities=entities_data)
+
+        total = sum(len(v) for v in by_label.values())
+        logger.info("Batch merged %d entities across %d labels", total, len(by_label))
+
+    async def merge_relationships_batch(self, rels: list[RelationshipSchema]) -> None:
+        """Батч-запись связей, сгруппированных по типу."""
+        if not rels:
+            return
+
+        from collections import defaultdict
+
+        by_type: dict[str, list[dict]] = defaultdict(list)
+        for r in rels:
+            by_type[r.type].append(
+                {
+                    "source": r.source,
+                    "target": r.target,
+                    "value": r.value,
+                    "condition": r.condition,
+                    "concentration": r.concentration,
+                    "raw_relation": r.raw_relation,
+                    "confidence": r.confidence,
+                }
+            )
+
+        async with self.driver.session() as session:
+            for rel_type, rels_data in by_type.items():
+                query = queries.get_merge_relationships_batch_query(rel_type)
+                await session.run(query, relationships=rels_data)
+
+        total = sum(len(v) for v in by_type.values())
+        logger.info("Batch merged %d relationships across %d types", total, len(by_type))
+
+    async def link_entities_to_chunks_batch(
+        self, links: list[dict[str, str]]
+    ) -> None:
+        """Батч-линковка сущностей к чанкам.
+
+        links: [{"entity_name": ..., "chunk_id": ...}, ...]
+        """
+        if not links:
+            return
+
+        async with self.driver.session() as session:
+            await session.run(queries.LINK_ENTITIES_TO_CHUNKS_BATCH, links=links)
+
+        logger.info("Batch linked %d entity-chunk pairs", len(links))
+
+    async def update_entity_synonyms_batch(
+        self, updates: list[dict[str, str | list[str]]]
+    ) -> None:
+        """Батч-обновление синонимов.
+
+        updates: [{"name": ..., "synonyms": [...]}, ...]
+        """
+        if not updates:
+            return
+
+        async with self.driver.session() as session:
+            await session.run(queries.UPDATE_ENTITY_SYNONYMS_BATCH, updates=updates)
+
+        logger.info("Batch updated synonyms for %d entities", len(updates))
+
+
