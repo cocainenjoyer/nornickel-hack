@@ -55,6 +55,15 @@ class LLMClient:
         ]
         response_text = await self._generate_with_retry(messages, response_format={"type": "json_object"})
         
+        response_text = response_text.strip()
+        if response_text.startswith("```json"):
+            response_text = response_text[7:]
+        elif response_text.startswith("```"):
+            response_text = response_text[3:]
+        if response_text.endswith("```"):
+            response_text = response_text[:-3]
+        response_text = response_text.strip()
+        
         try:
             return json.loads(response_text)
         except json.JSONDecodeError as e:

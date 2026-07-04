@@ -5,6 +5,7 @@ import uuid
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Request, status
 
 from src.api.dependencies import InferenceServiceDep
+from src.exceptions import TaskNotFoundException
 from src.logger import setup_logger
 from src.schemas.hypothesis import (
     HypothesisGenerateRequestSchema,
@@ -95,9 +96,6 @@ async def get_hypothesis_status(
 
     task_data = request.app.state.task_store.get(task_id)
     if not task_data:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Task {task_id} not found",
-        )
+        raise TaskNotFoundException()
 
     return HypothesisTaskStatusSchema(**task_data)

@@ -7,6 +7,8 @@ chunks fetch, параллельный LLM-синтез через asyncio.TaskG
 import asyncio
 
 from src.clients.llm_client import LLMClient
+from src.logger import setup_logger
+logger = setup_logger(__name__)
 from src.graph.repository import GraphRepository
 from src.graph.traversal import GraphTraverser
 from src.graph.vector_search import HybridSearcher
@@ -64,11 +66,18 @@ class InferenceService:
         # 3. Параллельный гибридный поиск для всех сущностей
         entry_nodes: set[str] = set()
 
+        async def safe_hybrid_search(embedding, text_query, top_k):
+            try:
+                return await self.hybrid_searcher.hybrid_search(embedding=embedding, text_query=text_query, top_k=top_k)
+            except Exception as e:
+                logger.error("Hybrid search error for %s: %s", text_query, e)
+                return []
+
         async with asyncio.TaskGroup() as tg:
             search_tasks = []
             for i, text_query in enumerate(entities):
                 task = tg.create_task(
-                    self.hybrid_searcher.hybrid_search(
+                    safe_hybrid_search(
                         embedding=embeddings[i], text_query=text_query, top_k=5
                     )
                 )
@@ -126,12 +135,19 @@ class InferenceService:
         """Параллельное получение чанков для всех путей."""
         results: list[tuple[PathResponseSchema, list[ChunkResponseSchema]]] = []
 
+        async def safe_get_chunks(entity_names):
+            try:
+                return await self.graph_traverser.get_chunks_for_entities(entity_names)
+            except Exception as e:
+                logger.error("Get chunks error for %s: %s", entity_names, e)
+                return []
+
         async with asyncio.TaskGroup() as tg:
             tasks = []
             for path in paths:
                 entity_names = [node.name for node in path.nodes]
                 task = tg.create_task(
-                    self.graph_traverser.get_chunks_for_entities(entity_names)
+                    safe_get_chunks(entity_names)
                 )
                 tasks.append((path, task))
 
@@ -169,84 +185,88 @@ class InferenceService:
         results: list[HypothesisResponseSchema | None],
     ) -> None:
         """Синтез одной гипотезы через LLM."""
-        path = scored_path.path
-        chunks = path_to_chunks.get(id(path), [])
-
-        # Формирование контекста
-        context_parts = []
-        for chunk in chunks:
-            context_parts.append(
-                f"Файл: {chunk.source_filename}, Стр: {chunk.page_number}\nТекст: {chunk.text}"
-            )
-
-        graph_context = []
-        for rel in path.relationships:
-            cond = f" ({rel.condition})" if rel.condition else ""
-            val = f" {rel.value}" if rel.value else ""
-            graph_context.append(f"{rel.source} {rel.type}{val} {rel.target}{cond}")
-
-        context_text = (
-            "Связи из графа:\n"
-            + "\n".join(graph_context)
-            + "\n\nВыдержки из документов:\n"
-            + "\n\n".join(context_parts)
-        )
-
-        sys_prompt = SYNTHESIS_SYSTEM_PROMPT.format(
-            uncertainty_level=scored_path.uncertainty.level,
-            context=context_text,
-            query=query,
-        )
-
-        synth_response = await self.llm_client.generate_json(
-            system_prompt=sys_prompt,
-            user_prompt="Сгенерируй гипотезу в формате JSON.",
-        )
-
-        # Обновляем missing_data в uncertainty из ответа LLM
-        missing_data = synth_response.get("missing_data", [])
-        scored_path.uncertainty.missing_data = missing_data
-
-        # Сборка HypothesisResponseSchema
-        path_edges = [
-            PathEdgeSchema(
-                from_entity=rel.source,
-                rel=rel.type,
-                to_entity=rel.target,
-                value=rel.value,
-                confidence=rel.confidence if rel.confidence is not None else 0.5,
-            )
-            for rel in path.relationships
-        ]
-
-        # Дедупликация sources
-        sources = []
-        seen_sources: set[str] = set()
-        for chunk in chunks:
-            source_key = f"{chunk.source_filename}:{chunk.page_number}:{chunk.text[:50]}"
-            if source_key not in seen_sources:
-                sources.append(
-                    SourceSchema(
-                        text=chunk.text,
-                        filename=chunk.source_filename,
-                        page=chunk.page_number,
-                    )
+        try:
+            path = scored_path.path
+            chunks = path_to_chunks.get(id(path), [])
+    
+            # Формирование контекста
+            context_parts = []
+            for chunk in chunks:
+                context_parts.append(
+                    f"Файл: {chunk.source_filename}, Стр: {chunk.page_number}\nТекст: {chunk.text}"
                 )
-                seen_sources.add(source_key)
 
-        verification_data = synth_response.get("verification", {})
-
-        hypothesis = HypothesisResponseSchema(
-            rank=rank,
-            score=scored_path.score,
-            score_breakdown=scored_path.breakdown,
-            title=synth_response.get("title", "Без названия"),
-            reasoning=synth_response.get("reasoning", ""),
-            risks=synth_response.get("risks", ""),
-            uncertainty=scored_path.uncertainty,
-            verification=verification_data,
-            path=path_edges,
-            sources=sources,
-        )
-
-        results[rank - 1] = hypothesis
+            graph_context = []
+            for rel in path.relationships:
+                cond = f" ({rel.condition})" if rel.condition else ""
+                val = f" {rel.value}" if rel.value else ""
+                graph_context.append(f"{rel.source} {rel.type}{val} {rel.target}{cond}")
+    
+            context_text = (
+                "Связи из графа:\n"
+                + "\n".join(graph_context)
+                + "\n\nВыдержки из документов:\n"
+                + "\n\n".join(context_parts)
+            )
+    
+            sys_prompt = SYNTHESIS_SYSTEM_PROMPT.format(
+                uncertainty_level=scored_path.uncertainty.level,
+                context=context_text,
+                query=query,
+            )
+    
+            synth_response = await self.llm_client.generate_json(
+                system_prompt=sys_prompt,
+                user_prompt="Сгенерируй гипотезу в формате JSON.",
+            )
+    
+            # Обновляем missing_data в uncertainty из ответа LLM
+            missing_data = synth_response.get("missing_data", [])
+            scored_path.uncertainty.missing_data = missing_data
+    
+            # Сборка HypothesisResponseSchema
+            path_edges = [
+                PathEdgeSchema(
+                    from_entity=rel.source,
+                    rel=rel.type,
+                    to_entity=rel.target,
+                    value=rel.value,
+                    confidence=rel.confidence if rel.confidence is not None else 0.5,
+                )
+                for rel in path.relationships
+            ]
+    
+            # Дедупликация sources
+            sources = []
+            seen_sources: set[str] = set()
+            for chunk in chunks:
+                source_key = f"{chunk.source_filename}:{chunk.page_number}:{chunk.text[:50]}"
+                if source_key not in seen_sources:
+                    sources.append(
+                        SourceSchema(
+                            text=chunk.text,
+                            filename=chunk.source_filename,
+                            page=chunk.page_number,
+                        )
+                    )
+                    seen_sources.add(source_key)
+    
+            verification_data = synth_response.get("verification", {})
+    
+            hypothesis = HypothesisResponseSchema(
+                rank=rank,
+                score=scored_path.score,
+                score_breakdown=scored_path.breakdown,
+                title=synth_response.get("title", "Без названия"),
+                reasoning=synth_response.get("reasoning", ""),
+                risks=synth_response.get("risks", ""),
+                uncertainty=scored_path.uncertainty,
+                verification=verification_data,
+                path=path_edges,
+                sources=sources,
+            )
+    
+            results[rank - 1] = hypothesis
+        
+        except Exception as e:
+            logger.error("Synthesis error for rank %d: %s", rank, e)

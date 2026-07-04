@@ -161,8 +161,11 @@ class GraphRepository:
             for c in chunks
         ]
 
+        async def _tx_func(tx):
+            await tx.run(queries.MERGE_CHUNKS_BATCH, chunks=chunks_data)
+
         async with self.driver.session() as session:
-            await session.run(queries.MERGE_CHUNKS_BATCH, chunks=chunks_data)
+            await session.execute_write(_tx_func)
 
         logger.info("Batch merged %d chunks", len(chunks))
 
@@ -185,10 +188,13 @@ class GraphRepository:
                 }
             )
 
-        async with self.driver.session() as session:
+        async def _tx_func(tx):
             for label, entities_data in by_label.items():
                 query = queries.get_merge_entities_batch_query(label)
-                await session.run(query, entities=entities_data)
+                await tx.run(query, entities=entities_data)
+
+        async with self.driver.session() as session:
+            await session.execute_write(_tx_func)
 
         total = sum(len(v) for v in by_label.values())
         logger.info("Batch merged %d entities across %d labels", total, len(by_label))
@@ -214,10 +220,13 @@ class GraphRepository:
                 }
             )
 
-        async with self.driver.session() as session:
+        async def _tx_func(tx):
             for rel_type, rels_data in by_type.items():
                 query = queries.get_merge_relationships_batch_query(rel_type)
-                await session.run(query, relationships=rels_data)
+                await tx.run(query, relationships=rels_data)
+
+        async with self.driver.session() as session:
+            await session.execute_write(_tx_func)
 
         total = sum(len(v) for v in by_type.values())
         logger.info("Batch merged %d relationships across %d types", total, len(by_type))
@@ -232,8 +241,11 @@ class GraphRepository:
         if not links:
             return
 
+        async def _tx_func(tx):
+            await tx.run(queries.LINK_ENTITIES_TO_CHUNKS_BATCH, links=links)
+
         async with self.driver.session() as session:
-            await session.run(queries.LINK_ENTITIES_TO_CHUNKS_BATCH, links=links)
+            await session.execute_write(_tx_func)
 
         logger.info("Batch linked %d entity-chunk pairs", len(links))
 
@@ -247,8 +259,11 @@ class GraphRepository:
         if not updates:
             return
 
+        async def _tx_func(tx):
+            await tx.run(queries.UPDATE_ENTITY_SYNONYMS_BATCH, updates=updates)
+
         async with self.driver.session() as session:
-            await session.run(queries.UPDATE_ENTITY_SYNONYMS_BATCH, updates=updates)
+            await session.execute_write(_tx_func)
 
         logger.info("Batch updated synonyms for %d entities", len(updates))
 

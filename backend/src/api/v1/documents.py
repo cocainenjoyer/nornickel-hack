@@ -8,6 +8,7 @@ from typing import Annotated, List
 
 from src.api.dependencies import IndexingServiceDep
 from src.schemas.document import DocumentUploadResponseSchema, TaskStatusResponseSchema
+from src.exceptions import TaskNotFoundException
 from src.logger import setup_logger
 
 logger = setup_logger(__name__)
@@ -92,6 +93,6 @@ async def get_task_status(request: Request, task_id: str) -> TaskStatusResponseS
         
     task_data = request.app.state.task_store.get(task_id)
     if not task_data:
-        raise HTTPException(status_code=404, detail="Task not found")
+        raise TaskNotFoundException()
 
     return TaskStatusResponseSchema(**task_data)

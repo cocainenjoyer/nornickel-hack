@@ -1,5 +1,6 @@
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
+from fastapi import FastAPI, Request, status
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from src.config import settings
 from src.graph.connection import Neo4jConnection
@@ -8,6 +9,10 @@ from src.clients.llm_client import LLMClient
 from src.nlp.embeddings import EmbeddingService
 from src.nlp.lemmatizer import Lemmatizer
 from src.api.v1.router import v1_router
+from src.exceptions import HypothesisFactoryException, TaskNotFoundException
+from src.logger import setup_logger
+
+logger = setup_logger(__name__)
 
 
 @asynccontextmanager
@@ -64,3 +69,29 @@ app.include_router(v1_router, prefix="/api/v1")
 @app.get("/health")
 async def health_check():
     return {"status": "ok"}
+
+
+@app.exception_handler(TaskNotFoundException)
+async def task_not_found_handler(request: Request, exc: TaskNotFoundException):
+    return JSONResponse(
+        status_code=status.HTTP_404_NOT_FOUND,
+        content={"detail": exc.detail},
+    )
+
+
+@app.exception_handler(HypothesisFactoryException)
+async def hypothesis_factory_exception_handler(request: Request, exc: HypothesisFactoryException):
+    logger.error("business_error: %s", exc.detail)
+    return JSONResponse(
+        status_code=status.HTTP_400_BAD_REQUEST,
+        content={"detail": exc.detail},
+    )
+
+
+@app.exception_handler(Exception)
+async def unhandled_exception_handler(request: Request, exc: Exception):
+    logger.exception("unhandled_exception")
+    return JSONResponse(
+        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        content={"detail": "internal_server_error"},
+    )
